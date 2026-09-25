@@ -1,14 +1,50 @@
-Binaries
-DerivedDataCache
-Intermediate
-Saved
-.vscode
-.vs
+# ===== Unreal generated =====
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# Packaged builds (keep icons + pak blacklists)
+Build/*
+!Build/*/
+Build/*/**
+!Build/*/PakBlacklist*.txt
+!Build/**/*.ico
+
+# Packaged game output
+Builds/
+Packaged/
+
+# Baked lighting data (regenerates when you build lighting)
+*_BuiltData.uasset
+
+# ===== IDEs =====
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.suo
+*.sln.*.user
 *.VC.db
+*.VC.opendb
 *.opensdf
 *.opendb
 *.sdf
-*.sln
-*.suo
+*.code-workspace
+.vsconfig
+
+# RiderLink, if it ever gets installed per-project by accident
+Plugins/Developer/RiderLink/
+
+# Mac
 *.xcodeproj
 *.xcworkspace
+
+# ===== Temp / junk =====
+*.orig
+*.tmp
+*.swp
+Thumbs.db
+ehthumbs.db
+.DS_Store
