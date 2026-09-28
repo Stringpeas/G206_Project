@@ -32,4 +32,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UHealthComponent> HealthComponent;
 	
+	
+public:
+	FORCEINLINE ELifeState GetLifeState() const { return LifeState; }
+
 };
