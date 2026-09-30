@@ -26,7 +26,7 @@ protected:
 
 private:
 	
-	UPROPERTY(VisibleAnywhere, Category = State)
+	UPROPERTY(EditInstanceOnly, Category = State)
 	ELifeState LifeState = ELifeState::Healthy;
 	
 	UPROPERTY(VisibleAnywhere, Category = Components)
