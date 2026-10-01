@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "CharacterTypes.h"
 #include "GameFramework/Character.h"
 #include "BaseCharacter.generated.h"
 
@@ -19,6 +18,8 @@ public:
 	ABaseCharacter();
 	
 	virtual void Tick(float DeltaTime) override;
+	
+	ELifeState GetLifeState() const;
 
 protected:
 	// Called when the game starts or when spawned
@@ -26,14 +27,8 @@ protected:
 
 private:
 	
-	UPROPERTY(EditInstanceOnly, Category = State)
-	ELifeState LifeState = ELifeState::Healthy;
-	
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UHealthComponent> HealthComponent;
 	
 	
-public:
-	FORCEINLINE ELifeState GetLifeState() const { return LifeState; }
-
 };

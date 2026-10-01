@@ -4,13 +4,30 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Characters/CharacterTypes.h"
 #include "HealthComponent.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnHealthChanged, UHealthComponent*, HealthComponent, float, OldValue, float, NewValue, AActor*, Instigator);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLifeStateChanged, ELifeState, NewLifeState);
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class G206_PROJECT_API UHealthComponent : public UActorComponent
 {
 	GENERATED_BODY()
+	
+private:
+	
+	UPROPERTY(EditAnywhere, Category = Heath)
+	float MaxHealth = 100.f;
+	
+	UPROPERTY(VisibleAnywhere, Category = Heath)
+	float Health = 100.f;
+	
+	UPROPERTY(VisibleAnywhere, Category = Heath)
+	ELifeState LifeState = ELifeState::Healthy;
+	
+	void UpdateLifeState();
 
 public:	
 	
@@ -19,24 +36,22 @@ public:
 	UHealthComponent();
 	
 	UFUNCTION(BlueprintCallable, Category = Health)
-	void ReceiveDamage(float Amount);
-	
-	UFUNCTION(BlueprintCallable, Category = Health)
-	void Heal(float Amount);
+	void ChangeHealth(float Amount, AActor* Instigator);
 
 	UFUNCTION(BlueprintCallable, Category = Health)
 	bool IsAlive();
 
+	UFUNCTION(BlueprintCallable, Category = Health)
+	ELifeState GetLifeState() const { return LifeState; }
+	
+	UPROPERTY(BlueprintAssignable, Category = Health)
+	FOnHealthChanged OnHealthChanged;
+	
+	UPROPERTY(BlueprintAssignable, Category = Health)
+	FOnLifeStateChanged OnLifeStateChanged;
+	
 protected:
 	
 	virtual void BeginPlay() override;
-
-private:
-	
-	UPROPERTY(EditAnywhere, Category = Heath)
-	float MaxHealth = 100.f;
-	
-	UPROPERTY(VisibleAnywhere, Category = Heath)
-	float Health = 100.f;
 	
 };

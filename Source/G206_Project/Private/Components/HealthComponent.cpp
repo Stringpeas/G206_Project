@@ -19,6 +19,7 @@ void UHealthComponent::BeginPlay()
 	
 }
 
+
 // Called every frame
 void UHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
@@ -27,74 +28,43 @@ void UHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	// ...
 }
 
-void UHealthComponent::ReceiveDamage(float Amount)
+void UHealthComponent::ChangeHealth(float Amount, AActor* Instigator)
 {
-	if (Amount <= 0)
+	if (FMath::IsNearlyZero(Amount))
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
-			"Apply Damage failed... Damage amount was ZERO or NEGATIVE");
-		}
-		return;
-	} // Return if Amount is 0 or negatie
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
+		"ChangeHealth failed... Amount was ZERO");
+		return; // is zero
+	}
 	if (!IsAlive())
 	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
-			GetOwner()->GetName() + " is not alive... cannot take damage");
-		}
-		return;
-	} // Return if Actor is dead
-	
-	Health = FMath::Clamp(Health - Amount, 0.f, MaxHealth);
-	
-	if (GEngine)
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
+		GetOwner()->GetName() + " is not alive... cannot change health");
+		return; //dead
+	}
+	if (Amount > 0.f && Health >= MaxHealth)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red,
-		GetOwner()->GetName() + " took " + FString::SanitizeFloat(Amount) + " damage||Current Health:" + FString::SanitizeFloat(Health));
-	} // print string whats going on
-	
-}
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
+		GetOwner()->GetName() + " is already at full health");
+		return;
+	}
 
-void UHealthComponent::Heal(float Amount)
-{
-	if (Amount <= 0)
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
-			"Heal failed... Heal amount was ZERO or NEGATIVE");
-		}
-		return;
-	} // return heal is 0 or negative
-	if (!IsAlive())
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
-			GetOwner()->GetName() + " is not alive... cannot be healed");
-		}
-		return;
-	} // return if dead
-	if (Health >= MaxHealth)
-	{
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
-			GetOwner()->GetName() + " is already at full health");
-		}
-		return;
-	} // return if full
-
+	const float OldHealth = Health;
 	Health = FMath::Clamp(Health + Amount, 0.f, MaxHealth);
 
-	if (GEngine)
+	if (Amount < 0.f) //DAMAGE DEALT
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
-		GetOwner()->GetName() + " healed " + FString::SanitizeFloat(Amount) + "||Current Health: " + FString::SanitizeFloat(Health));
-	} // print string
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red,
+		GetOwner()->GetName() + " took " + FString::SanitizeFloat(-Amount) + " damage||Current Health:" + FString::SanitizeFloat(Health));
+	}
+	else //WAS HEALED!
+	{
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
+		GetOwner()->GetName() + " healed " + FString::SanitizeFloat(Amount) + "|| Current Health: " + FString::SanitizeFloat(Health));
+	}
+
+	OnHealthChanged.Broadcast(this, OldHealth, Health, Instigator);
+	UpdateLifeState();
 }
 
 bool UHealthComponent::IsAlive()
@@ -102,3 +72,29 @@ bool UHealthComponent::IsAlive()
 	return Health > 0.f;
 }
 
+void UHealthComponent::UpdateLifeState()
+{
+	ELifeState NewLifeState;
+
+	if (Health <= 0.f){
+		NewLifeState = ELifeState::Downed;
+	}
+	else if (Health < MaxHealth * 0.5f) {
+		NewLifeState = ELifeState::Injured;
+	}
+	else {
+		NewLifeState = ELifeState::Healthy;
+	}
+	
+	if (NewLifeState == LifeState)
+	{
+		return; //dont call the delegate
+	}
+	
+	//update life state
+	//might change but for now, if you're below 50% health, you're injured
+	//above 50% youre healthy, and at 0, you're downed
+	LifeState = NewLifeState;
+	OnLifeStateChanged.Broadcast(LifeState);
+	
+}

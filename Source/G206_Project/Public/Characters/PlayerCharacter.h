@@ -41,9 +41,9 @@ private:
 	
 	//===CAMERA===
 	UPROPERTY(VisibleAnywhere, Category = Camera)
-	USpringArmComponent* SpringArm;
+	TObjectPtr<USpringArmComponent> SpringArm;
 	UPROPERTY(VisibleAnywhere, Category = Camera)
-	UCameraComponent* Camera;
+	TObjectPtr<UCameraComponent> Camera;
 	//======
 	
 	//===INPUT===

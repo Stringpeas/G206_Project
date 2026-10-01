@@ -24,3 +24,7 @@ void ABaseCharacter::Tick(float DeltaTime)
 
 }
 
+ELifeState ABaseCharacter::GetLifeState() const
+{
+	return HealthComponent->GetLifeState();
+}
