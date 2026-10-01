@@ -41,8 +41,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = Health)
 	bool IsAlive();
 
-	UFUNCTION(BlueprintCallable, Category = Health)
-	ELifeState GetLifeState() const { return LifeState; }
+
 	
 	UPROPERTY(BlueprintAssignable, Category = Health)
 	FOnHealthChanged OnHealthChanged;
@@ -53,5 +52,13 @@ public:
 protected:
 	
 	virtual void BeginPlay() override;
+	
+public:
+	//===GETTERS AND SETTERS
+	UFUNCTION(BlueprintCallable, Category = Health)
+	ELifeState GetLifeState() const { return LifeState; }
+	
+	UFUNCTION(BlueprintCallable, Category = Health)
+	void SetLifeState(ELifeState NewLifeState) { LifeState = NewLifeState; }
 	
 };

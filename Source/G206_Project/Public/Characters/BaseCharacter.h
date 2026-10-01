@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CharacterTypes.h"
 #include "GameFramework/Character.h"
 #include "BaseCharacter.generated.h"
 
@@ -20,6 +21,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	
 	ELifeState GetLifeState() const;
+	virtual EWeaponType GetWeaponType() const { return EWeaponType::Unarmed; } //everyone besides player should be unarmed
 
 protected:
 	// Called when the game starts or when spawned
@@ -27,8 +29,10 @@ protected:
 
 private:
 	
-	UPROPERTY(VisibleAnywhere, Category = Components)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components, meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UHealthComponent> HealthComponent;
+	
+	
 	
 	
 };

@@ -9,3 +9,10 @@ enum class ELifeState : uint8 {
 	Downed,
 	Dead
 };
+
+UENUM(BlueprintType)
+enum class EWeaponType : uint8 {
+	Unarmed, //0
+	Melee,
+	Ranged
+};
