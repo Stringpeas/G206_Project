@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "CoreMinimal.h"
+
 UENUM(BlueprintType)
 enum class ELifeState : uint8 {
 	Healthy, //0

@@ -18,13 +18,13 @@ class G206_PROJECT_API UHealthComponent : public UActorComponent
 	
 private:
 	
-	UPROPERTY(EditAnywhere, Category = Heath)
+	UPROPERTY(EditAnywhere, Category = Health)
 	float MaxHealth = 100.f;
 	
-	UPROPERTY(VisibleAnywhere, Category = Heath)
+	UPROPERTY(VisibleAnywhere, Category = Health)
 	float Health = 100.f;
 	
-	UPROPERTY(VisibleAnywhere, Category = Heath)
+	UPROPERTY(VisibleAnywhere, Category = Health)
 	ELifeState LifeState = ELifeState::Healthy;
 	
 	void UpdateLifeState();

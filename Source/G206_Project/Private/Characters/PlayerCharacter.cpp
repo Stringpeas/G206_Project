@@ -71,7 +71,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Attack);
 		
 		//FOR JUMP... lets just use the regular Character.cpp jump for now
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump); //just call the regular Character.cpp jump
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Jump); //just call the regular Character.cpp jump
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 
 	}
@@ -102,6 +102,13 @@ void APlayerCharacter::Input_Look(const FInputActionValue& val)
 	AddControllerYawInput(LookAxisValue.X);
 	AddControllerPitchInput(LookAxisValue.Y);
 }
+
+void APlayerCharacter::Input_Jump()
+{
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) {return;}
+	Super::Jump();
+}
+
 void APlayerCharacter::Input_Interact()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Interact pressed");} 

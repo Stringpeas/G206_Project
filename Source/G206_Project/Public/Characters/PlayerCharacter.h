@@ -62,8 +62,10 @@ protected:
 	//===INPUT===
 	void Input_Move(const FInputActionValue& val);
 	void Input_Look(const FInputActionValue& val);
+	void Input_Jump();
 	void Input_Interact();
 	void Input_Attack();
+	
 	//======
 	
 public:
