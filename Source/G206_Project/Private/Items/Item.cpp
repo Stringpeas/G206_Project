@@ -2,9 +2,9 @@
 
 
 #include "Items/Item.h"
-#include "Characters/BaseCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/SceneComponent.h"
 #include "Engine/CollisionProfile.h"
 
 
@@ -20,6 +20,7 @@ AItem::AItem()
 	CollisionBox->SetCollisionProfileName(UCollisionProfile::PhysicsActor_ProfileName);
 	CollisionBox->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	CollisionBox->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	CollisionBox->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Block);//new channel "Interactable"
 	CollisionBox->SetSimulatePhysics(true);
 	
 	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>("IM");
@@ -34,26 +35,26 @@ void AItem::BeginPlay()
 	
 }
 
-void AItem::Equip(ABaseCharacter* NewOwner, FName HandSocket)
+void AItem::Equip(USceneComponent* HolderMesh)
 {
 	
-	if ( !IsValid(NewOwner) || ItemState == EItemState::CurrentlyHeld ){ return; }
+	if ( !IsValid(HolderMesh) || ItemState == EItemState::CurrentlyHeld ){ return; }
 	
-	SetOwner(NewOwner);
+    SetOwner(HolderMesh->GetOwner());
 	SetItemWorldPhysics(false);
 	
-	AttachItemToSocket(HandSocket); //when equipping it goes to hand
+	AttachItemToSocket(HolderMesh, MainHandSocketName); //when equipping it goes to hand
 	
 	ItemState = EItemState::CurrentlyHeld;
 	
 }
 
-void AItem::Stow(FName StowSocket)
+void AItem::Stow(USceneComponent* HolderMesh)
 {
-	//you can only stow specific items... so if the item is not in the hand or cannot be stowed, return
-	if (ItemState != EItemState::CurrentlyHeld || !CanBeStowed()){ return; }
+	//
+	if (!IsValid(HolderMesh) || ItemState != EItemState::CurrentlyHeld) { return; }
 	
-	AttachItemToSocket(StowSocket);
+    AttachItemToSocket(HolderMesh, OffHandSocketName);
 	ItemState = EItemState::CurrentlyStowed;
 }
 
@@ -70,7 +71,7 @@ void AItem::DropItem()
 	
 }
 
-void AItem::UseItem(ABaseCharacter* Char)
+void AItem::UseItem()
 {
 	//NADA
 }
@@ -91,14 +92,11 @@ void AItem::SetItemWorldPhysics(bool bEnabled)
 	
 }
 
-void AItem::AttachItemToSocket(FName SocketName)
+void AItem::AttachItemToSocket(USceneComponent* HolderMesh, FName SocketName)
 {
-	if (const ACharacter* CharacterToAttach = Cast<ACharacter>(GetOwner()))
-	{
-		
-		FAttachmentTransformRules TransformRules(EAttachmentRule::SnapToTarget, true);
-		AttachToComponent(CharacterToAttach->GetMesh(), TransformRules, SocketName);
-		
-	}
+	if (!IsValid(HolderMesh)) { return; }
+
+	FAttachmentTransformRules TransformRules(EAttachmentRule::SnapToTarget, true);
+	GetRootComponent()->AttachToComponent(HolderMesh, TransformRules, SocketName);
 }
 

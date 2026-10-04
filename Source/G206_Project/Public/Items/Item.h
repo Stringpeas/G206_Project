@@ -8,20 +8,13 @@
 
 class UStaticMeshComponent;
 class UBoxComponent;
-class ABaseCharacter;
+class USceneComponent;
 
 UENUM(BlueprintType)
 enum class EItemState : uint8{
 	CurrentlyOnFloor,
 	CurrentlyHeld,
 	CurrentlyStowed
-};
-
-UENUM(BlueprintType)
-enum class EItemStowType : uint8{
-	None,
-	Melee,
-	Ranged
 };
 
 UCLASS()
@@ -37,29 +30,29 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UBoxComponent> CollisionBox;
 	
-	UPROPERTY(EditDefaultsOnly, Category = Item)
-	FText ItemName;
-	
 	UPROPERTY(VisibleAnywhere, Category = Item)
 	EItemState ItemState = EItemState::CurrentlyOnFloor;
 	
-	UPROPERTY(EditDefaultsOnly, Category = Item)
-	EItemStowType StowType = EItemStowType::None;
+	UPROPERTY(EditDefaultsOnly, Category = Socket)
+	FName MainHandSocketName;
+
+	UPROPERTY(EditDefaultsOnly, Category = Socket)
+	FName OffHandSocketName;
 	
-	void AttachItemToSocket(FName SocketName);
+	void AttachItemToSocket(USceneComponent* HolderMesh, FName SocketName);
 	void SetItemWorldPhysics(bool bEnabled);
 
 public:	
 	// Sets default values for this actor's properties
 	AItem();
 	UFUNCTION(BlueprintCallable, Category = Item)
-	void Equip(ABaseCharacter* NewOwner, FName HandSocket);
+	void Equip(USceneComponent* HolderMesh);
 	UFUNCTION(BlueprintCallable, Category = Item)
-	void Stow(FName StowSocket);
+	void Stow(USceneComponent* HolderMesh);
 	UFUNCTION(BlueprintCallable, Category = Item)
 	void DropItem();
 	
-	virtual void UseItem(ABaseCharacter* Char); //Different items should override this
+	virtual void UseItem(); //Different items should override this
 
 	
 protected:
@@ -70,9 +63,6 @@ public:
 	
 	//===GETTERS AND SETTERS===
 	FORCEINLINE EItemState GetItemState() const { return ItemState; }
-	FORCEINLINE EItemStowType GetStowType() const { return StowType; }
-	FORCEINLINE FText GetItemName() const { return ItemName; }
 	FORCEINLINE bool CanBePickedUp() const { return ItemState == EItemState::CurrentlyOnFloor; }
-	FORCEINLINE bool CanBeStowed() const { return StowType != EItemStowType::None; }
 	//======
 };

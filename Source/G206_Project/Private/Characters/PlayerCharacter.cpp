@@ -6,6 +6,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedInputComponent.h"
 
+#include "Items/Item.h"
+
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -69,7 +71,8 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Look);
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Interact);
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Attack);
-		
+		EnhancedInputComponent->BindAction(DropItemAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_DropItem);
+
 		//FOR JUMP... lets just use the regular Character.cpp jump for now
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Jump); //just call the regular Character.cpp jump
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
@@ -102,20 +105,127 @@ void APlayerCharacter::Input_Look(const FInputActionValue& val)
 	AddControllerYawInput(LookAxisValue.X);
 	AddControllerPitchInput(LookAxisValue.Y);
 }
-
 void APlayerCharacter::Input_Jump()
 {
 	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) {return;}
 	Super::Jump();
 }
-
 void APlayerCharacter::Input_Interact()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Interact pressed");} 
+	if (AItem* Item = GrabItemInView())
+	{
+		PickUpItem(Item);
+		return;
+	}
+	//if there's nothing to pick up, either
+	//do nothing, stow, or equip
+	StowOrEquipItem();
 }
 void APlayerCharacter::Input_Attack()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Attack pressed");}
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: you are dead OR downed... cannot attack");} 
+		return;
+	}
 }
+void APlayerCharacter::Input_DropItem()
+{
+	if (GetLifeState() == ELifeState::Dead)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: you are dead and cannot drop items");} 
+		return;
+	}
+	
+	if (IsValid(MainHandItem))
+	{
+		DropMainHandItem();
+	}else if (IsValid(OffHandItem))
+	{
+		DropOffHandItem();
+	}
+	
+}
+
+void APlayerCharacter::PickUpItem(AItem* Item)
+{
+	
+	if(!IsValid(Item) || Item->CanBePickedUp() == false)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: item is not valid OR cannot be picked up");} 
+		return;
+	}
+	
+	if (IsValid(MainHandItem))
+	{
+		//Main hand is full... 
+		if (!IsValid(OffHandItem))
+		{
+			StowOrEquipItem();
+		}else
+		{
+			//main hand will always hold the item we picked up last
+			DropMainHandItem();
+		}
+	}
+	
+	//now there is guarentd space in the main hand
+	MainHandItem = Item;
+	Item->Equip(GetMesh());
+}
+
+void APlayerCharacter::StowOrEquipItem()
+{
+	AItem* ItemToEquip = OffHandItem;
+	AItem* ItemToStow = MainHandItem;
+	
+	if (IsValid(ItemToStow))
+	{
+		ItemToStow->Stow(GetMesh());
+	}
+	if (IsValid(ItemToEquip))
+	{
+		ItemToEquip->Equip(GetMesh());
+	}
+	
+	OffHandItem = ItemToStow;
+	MainHandItem = ItemToEquip;
+	
+}
+
+//======
+
+//===ITEMS===
+void APlayerCharacter::DropMainHandItem()
+{
+	if( !IsValid(MainHandItem))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
+		return;
+	}
+	MainHandItem->DropItem();
+	MainHandItem = nullptr;
+}
+void APlayerCharacter::DropOffHandItem()
+{
+	if( !IsValid(OffHandItem))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: off hand item is not valid");} 
+		return;
+	}
+	OffHandItem->DropItem();
+	OffHandItem = nullptr;
+}
+
+AItem* APlayerCharacter::GrabItemInView() const
+{
+	//TODO line trace from camera position out into the world
+	return nullptr;
+	
+}
+
+
 //======
 

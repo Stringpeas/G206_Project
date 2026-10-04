@@ -13,6 +13,8 @@ class UCameraComponent;
 class UInputMappingContext;
 class UInputAction;
 
+class AItem;
+
 UCLASS()
 class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
 {
@@ -23,6 +25,19 @@ private:
 	//===Weapon...? TODO i think players only need this but we'll see
 	UPROPERTY(EditAnywhere, Category = Combat)
 	EWeaponType WeaponType = EWeaponType::Unarmed;
+	
+	//===INTERACTABLE===
+	float TraceLength = 1000.f;
+	float TraceSphereRadius =25.f;
+	float PickUpRange = 300.f;
+	//======
+	
+	//===ITEMS===
+	UPROPERTY(VisibleAnywhere, Category = Item)
+	TObjectPtr<AItem> MainHandItem = nullptr;
+	UPROPERTY(VisibleAnywhere, Category = Item)
+	TObjectPtr<AItem> OffHandItem = nullptr;
+	//======
 	
 	//===CAMERA===
 	UPROPERTY(VisibleAnywhere, Category = Camera)
@@ -45,6 +60,8 @@ private:
 	TObjectPtr<UInputAction> InteractAction;
 	UPROPERTY(EditAnywhere, Category = Input)
 	TObjectPtr<UInputAction> AttackAction;
+	UPROPERTY(EditAnywhere, Category = Input)
+	TObjectPtr<UInputAction> DropItemAction;
 	//======
 	
 public:
@@ -65,8 +82,17 @@ protected:
 	void Input_Jump();
 	void Input_Interact();
 	void Input_Attack();
-	
+	void Input_DropItem();
 	//======
+	
+	//===ITEMS===
+	void PickUpItem(AItem* Item);
+	void StowOrEquipItem();
+	void DropMainHandItem();
+	void DropOffHandItem();
+	
+	AItem* GrabItemInView() const;
+	//
 	
 public:
 	
@@ -76,6 +102,7 @@ public:
 	UFUNCTION(BlueprintCallable, Exec, Category = Combat)
 	void SetWeaponType(EWeaponType NewWeaponType) {WeaponType = NewWeaponType;}
 	
-	
-	
+	FORCEINLINE AItem* GetMainHandItem() const { return MainHandItem; }
+	FORCEINLINE AItem* GetOffHandItem() const { return OffHandItem; }
+
 };
