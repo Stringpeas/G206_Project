@@ -29,7 +29,7 @@ private:
 	//===INTERACTABLE===
 	float TraceLength = 1000.f;
 	float TraceSphereRadius =25.f;
-	float PickUpRange = 300.f;
+	float InteractRange = 300.f;
 	//======
 	
 	//===ITEMS===
@@ -85,14 +85,18 @@ protected:
 	void Input_DropItem();
 	//======
 	
+	//===INTERACTABLE===
+	bool InteractWithActorInView();
+	//===
+	
 	//===ITEMS===
 	void PickUpItem(AItem* Item);
 	void StowOrEquipItem();
 	void DropMainHandItem();
 	void DropOffHandItem();
+	//===
 	
-	AItem* GrabItemInView() const;
-	//
+
 	
 public:
 	

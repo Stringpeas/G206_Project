@@ -13,6 +13,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 
 #include "Engine/Engine.h"
+#include "DrawDebugHelpers.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -113,11 +114,8 @@ void APlayerCharacter::Input_Jump()
 void APlayerCharacter::Input_Interact()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Interact pressed");} 
-	if (AItem* Item = GrabItemInView())
-	{
-		PickUpItem(Item);
-		return;
-	}
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) { return; }
+	if(InteractWithActorInView()) {return;}
 	//if there's nothing to pick up, either
 	//do nothing, stow, or equip
 	StowOrEquipItem();
@@ -148,7 +146,29 @@ void APlayerCharacter::Input_DropItem()
 	}
 	
 }
+//======
 
+//===ITEMS===
+void APlayerCharacter::DropMainHandItem()
+{
+	if( !IsValid(MainHandItem))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
+		return;
+	}
+	MainHandItem->DropItem();
+	MainHandItem = nullptr;
+}
+void APlayerCharacter::DropOffHandItem()
+{
+	if( !IsValid(OffHandItem))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: off hand item is not valid");} 
+		return;
+	}
+	OffHandItem->DropItem();
+	OffHandItem = nullptr;
+}
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
 	
@@ -175,7 +195,6 @@ void APlayerCharacter::PickUpItem(AItem* Item)
 	MainHandItem = Item;
 	Item->Equip(GetMesh());
 }
-
 void APlayerCharacter::StowOrEquipItem()
 {
 	AItem* ItemToEquip = OffHandItem;
@@ -194,38 +213,58 @@ void APlayerCharacter::StowOrEquipItem()
 	MainHandItem = ItemToEquip;
 	
 }
-
 //======
 
-//===ITEMS===
-void APlayerCharacter::DropMainHandItem()
+//===INTERACT===
+bool APlayerCharacter::InteractWithActorInView()
 {
-	if( !IsValid(MainHandItem))
-	{
-		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
-		return;
-	}
-	MainHandItem->DropItem();
-	MainHandItem = nullptr;
-}
-void APlayerCharacter::DropOffHandItem()
-{
-	if( !IsValid(OffHandItem))
-	{
-		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: off hand item is not valid");} 
-		return;
-	}
-	OffHandItem->DropItem();
-	OffHandItem = nullptr;
-}
+	//pick up / interact code
+	const FVector Start = Camera->GetComponentLocation();
+	const FVector End = Start + Camera->GetForwardVector() * TraceLength;
 
-AItem* APlayerCharacter::GrabItemInView() const
-{
-	//TODO line trace from camera position out into the world
-	return nullptr;
+	FCollisionQueryParams IgnoreList;
+	IgnoreList.AddIgnoredActor(this);
+
+	FHitResult SphereHit;
+	GetWorld()->SweepSingleByChannel(
+		SphereHit,
+		Start,
+		End,
+		FQuat::Identity,
+		ECC_GameTraceChannel1, //interactable channel
+		FCollisionShape::MakeSphere(TraceSphereRadius),
+		IgnoreList);
+
+	if (!IsValid(SphereHit.GetActor())) {return false;}
+	
+	float DistanceBetweenPlayerAndInteractable = FVector::Dist(SphereHit.GetActor()->GetActorLocation(), GetActorLocation());
+	if (DistanceBetweenPlayerAndInteractable > InteractRange)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "line trace got an interactable hit, but was too far away");} 
+		return false;
+	}
+	
+	DrawDebugLine(GetWorld(), Start, SphereHit.Location, FColor::Green, false, 5.f);
+	DrawDebugSphere(GetWorld(), SphereHit.Location, TraceSphereRadius, 8, FColor::Green, false, 5.f);
+	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "we hit an interactable actor");} 
+	
+	//i cant think of a way to not cast to item here.....................
+	if (AItem* Item = Cast<AItem>(SphereHit.GetActor()))
+	{
+		PickUpItem(Item);
+		return true;
+	}	
+	//IInteractInterface* InteractInterface = Cast<IInteractInterface>(SphereHit.GetActor());
+	//if (InteractInterface) {
+
+		//InteractInterface->Execute_Interact(SphereHit.GetActor(), SphereHit.ImpactPoint);
+
+	//}
+		
+	
+	
+	return true;
 	
 }
-
-
 //======
 

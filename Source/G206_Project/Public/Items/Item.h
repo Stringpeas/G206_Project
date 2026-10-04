@@ -53,7 +53,10 @@ public:
 	void DropItem();
 	
 	virtual void UseItem(); //Different items should override this
-
+	
+	//===INTERACT INTERFACE===
+	//virtual void Interact(AActor* Interactor);
+	//======
 	
 protected:
 	// Called when the game starts or when spawned
