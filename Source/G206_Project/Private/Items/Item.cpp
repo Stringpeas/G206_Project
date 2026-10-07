@@ -6,7 +6,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/CollisionProfile.h"
-
+#include "Net/UnrealNetwork.h"
 
 
 AItem::AItem()
@@ -27,6 +27,10 @@ AItem::AItem()
 	ItemMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ItemMesh->SetupAttachment(GetRootComponent());
 	
+	bReplicates = true;
+	SetReplicatingMovement(true);
+	bNetUseOwnerRelevancy = true;
+	
 }
 
 void AItem::BeginPlay()
@@ -37,43 +41,58 @@ void AItem::BeginPlay()
 
 void AItem::Equip(USceneComponent* HolderMesh)
 {
-	
+	//
+	if (!HasAuthority()){ return; }
 	if ( !IsValid(HolderMesh) || ItemState == EItemState::CurrentlyHeld ){ return; }
 	
     SetOwner(HolderMesh->GetOwner());
-	SetItemWorldPhysics(false);
+	//SetItemWorldPhysics(false);
 	
+	SetItemStateOnServer(EItemState::CurrentlyHeld);
+
 	AttachItemToSocket(HolderMesh, MainHandSocketName); //when equipping it goes to hand
 	
-	ItemState = EItemState::CurrentlyHeld;
+	//ItemState = EItemState::CurrentlyHeld;
 	
 }
 
 void AItem::Stow(USceneComponent* HolderMesh)
 {
 	//
+	if (!HasAuthority()){ return; }
 	if (!IsValid(HolderMesh) || ItemState != EItemState::CurrentlyHeld) { return; }
 	
     AttachItemToSocket(HolderMesh, OffHandSocketName);
-	ItemState = EItemState::CurrentlyStowed;
+	
+	//ItemState = EItemState::CurrentlyStowed;
+	SetItemStateOnServer(EItemState::CurrentlyStowed);
 }
 
 void AItem::DropItem()
 {
+	if (!HasAuthority()){ return; }
 	if (ItemState == EItemState::CurrentlyOnFloor) { return; }
 	
 	FDetachmentTransformRules TransformRules(EDetachmentRule::KeepWorld, true);
 	DetachFromActor(TransformRules);
 	
 	SetOwner(nullptr);
-	SetItemWorldPhysics(true);
-	ItemState = EItemState::CurrentlyOnFloor;
+	//SetItemWorldPhysics(true);
+	
+	//ItemState = EItemState::CurrentlyOnFloor;
+	SetItemStateOnServer(EItemState::CurrentlyOnFloor);
 	
 }
 
 void AItem::UseItem()
 {
 	//NADA
+}
+
+void AItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ThisClass, ItemState);
 }
 
 void AItem::SetItemWorldPhysics(bool bEnabled)
@@ -100,3 +119,21 @@ void AItem::AttachItemToSocket(USceneComponent* HolderMesh, FName SocketName)
 	GetRootComponent()->AttachToComponent(HolderMesh, TransformRules, SocketName);
 }
 
+//===REPLICATE===
+void AItem::SetItemStateOnServer(EItemState NewItemState)
+{
+	ItemState = NewItemState;
+	SetItemWorldPhysics(ItemState == EItemState::CurrentlyOnFloor);
+	ForceNetUpdate();
+}
+
+void AItem::OnRep_ItemState() //this NEVER runs on the server
+{
+	SetItemWorldPhysics(ItemState == EItemState::CurrentlyOnFloor);
+	if (ItemState != EItemState::CurrentlyOnFloor)
+	{
+		OnRep_AttachmentReplication(); //called when server attachement changes
+	}
+}
+
+//======

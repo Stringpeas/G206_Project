@@ -30,7 +30,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UBoxComponent> CollisionBox;
 	
-	UPROPERTY(VisibleAnywhere, Category = Item)
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_ItemState, Category = Item)
 	EItemState ItemState = EItemState::CurrentlyOnFloor;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Socket)
@@ -38,6 +38,13 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = Socket)
 	FName OffHandSocketName;
+	
+	//===REPLICATE===
+	void SetItemStateOnServer(EItemState NewItemState);
+	
+	UFUNCTION()
+	void OnRep_ItemState();
+	//======
 	
 	void AttachItemToSocket(USceneComponent* HolderMesh, FName SocketName);
 	void SetItemWorldPhysics(bool bEnabled);
@@ -58,6 +65,9 @@ public:
 	//virtual void Interact(AActor* Interactor);
 	//======
 	
+	//===REPLICATION
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	//===
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

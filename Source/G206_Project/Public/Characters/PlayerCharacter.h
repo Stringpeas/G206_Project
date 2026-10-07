@@ -33,9 +33,9 @@ private:
 	//======
 	
 	//===ITEMS===
-	UPROPERTY(VisibleAnywhere, Category = Item)
+	UPROPERTY(VisibleAnywhere, Replicated, Category = Item)
 	TObjectPtr<AItem> MainHandItem = nullptr;
-	UPROPERTY(VisibleAnywhere, Category = Item)
+	UPROPERTY(VisibleAnywhere, Replicated, Category = Item)
 	TObjectPtr<AItem> OffHandItem = nullptr;
 	//======
 	
@@ -71,6 +71,10 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
+	//===REPLICATION
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	//===
+	
 protected:
 	
 	virtual void BeginPlay() override;
@@ -92,12 +96,20 @@ protected:
 	//===ITEMS===
 	void PickUpItem(AItem* Item);
 	void StowOrEquipItem();
+	void DropItem();
 	void DropMainHandItem();
 	void DropOffHandItem();
 	//===
 	
-
+	//===SERVER RPC===
+	UFUNCTION(Server, Reliable)
+	void Server_PickUpItem(AItem* Item);
 	
+	UFUNCTION(Server, Reliable)
+	void Server_StowOrEquipItem();
+	
+	UFUNCTION(Server, Reliable)
+	void Server_DropItem();
 public:
 	
 	//===SETTERS GETTERS

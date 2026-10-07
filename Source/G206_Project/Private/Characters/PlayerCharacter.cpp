@@ -15,6 +15,8 @@
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
 
+#include "Net/UnrealNetwork.h"
+
 APlayerCharacter::APlayerCharacter()
 {
 	
@@ -114,11 +116,11 @@ void APlayerCharacter::Input_Jump()
 void APlayerCharacter::Input_Interact()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Interact pressed");} 
-	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) { return; }
+	if (GetLifeState() == ELifeState::Dead) { return; }
 	if(InteractWithActorInView()) {return;}
 	//if there's nothing to pick up, either
 	//do nothing, stow, or equip
-	StowOrEquipItem();
+	Server_StowOrEquipItem();
 }
 void APlayerCharacter::Input_Attack()
 {
@@ -131,26 +133,14 @@ void APlayerCharacter::Input_Attack()
 }
 void APlayerCharacter::Input_DropItem()
 {
-	if (GetLifeState() == ELifeState::Dead)
-	{
-		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: you are dead and cannot drop items");} 
-		return;
-	}
-	
-	if (IsValid(MainHandItem))
-	{
-		DropMainHandItem();
-	}else if (IsValid(OffHandItem))
-	{
-		DropOffHandItem();
-	}
-	
+	Server_DropItem();	
 }
 //======
 
 //===ITEMS===
 void APlayerCharacter::DropMainHandItem()
 {
+	if (!HasAuthority()){ return; }
 	if( !IsValid(MainHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
@@ -161,6 +151,7 @@ void APlayerCharacter::DropMainHandItem()
 }
 void APlayerCharacter::DropOffHandItem()
 {
+	if (!HasAuthority()){ return; }
 	if( !IsValid(OffHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: off hand item is not valid");} 
@@ -169,9 +160,10 @@ void APlayerCharacter::DropOffHandItem()
 	OffHandItem->DropItem();
 	OffHandItem = nullptr;
 }
+
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
-	
+	if (!HasAuthority()){ return; }
 	if(!IsValid(Item) || Item->CanBePickedUp() == false)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: item is not valid OR cannot be picked up");} 
@@ -197,6 +189,8 @@ void APlayerCharacter::PickUpItem(AItem* Item)
 }
 void APlayerCharacter::StowOrEquipItem()
 {
+	if (!HasAuthority()){ return; }
+
 	AItem* ItemToEquip = OffHandItem;
 	AItem* ItemToStow = MainHandItem;
 	
@@ -213,6 +207,20 @@ void APlayerCharacter::StowOrEquipItem()
 	MainHandItem = ItemToEquip;
 	
 }
+void APlayerCharacter::DropItem()
+{
+	if (!HasAuthority()){ return; }
+	
+	
+	if (IsValid(MainHandItem))
+	{
+		DropMainHandItem();
+	}else if (IsValid(OffHandItem))
+	{
+		DropOffHandItem();
+	}
+}
+
 //======
 
 //===INTERACT===
@@ -251,7 +259,8 @@ bool APlayerCharacter::InteractWithActorInView()
 	//i cant think of a way to not cast to item here.....................
 	if (AItem* Item = Cast<AItem>(SphereHit.GetActor()))
 	{
-		PickUpItem(Item);
+		//PickUpItem(Item);
+		Server_PickUpItem(Item);
 		return true;
 	}	
 	//IInteractInterface* InteractInterface = Cast<IInteractInterface>(SphereHit.GetActor());
@@ -260,11 +269,64 @@ bool APlayerCharacter::InteractWithActorInView()
 		//InteractInterface->Execute_Interact(SphereHit.GetActor(), SphereHit.ImpactPoint);
 
 	//}
-		
-	
 	
 	return true;
 	
 }
 //======
 
+//===REPLICATION
+void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ThisClass, MainHandItem);
+	DOREPLIFETIME(ThisClass, OffHandItem);
+
+}
+
+void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
+{
+	//the server has to double check no funny business is happening
+	if (GetLifeState() == ELifeState::Dead)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried picking up item");} 
+		return;
+	}
+	if (!IsValid(Item))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "the item client tried picking up item but was not valid");} 
+		return;
+	}
+	if (FVector::Dist(Item->GetActorLocation(), GetActorLocation()) > InteractRange)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client tried picking up item but was too far away");} 
+		return;
+	}
+	
+	//absolutely nothing funny from this point on:
+	//youre free to pick up
+	PickUpItem(Item);
+}
+
+void APlayerCharacter::Server_StowOrEquipItem_Implementation()
+{
+	if (GetLifeState() == ELifeState::Dead)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried stowing/equipping");} 
+		return;
+	}
+	
+	StowOrEquipItem();
+}
+void APlayerCharacter::Server_DropItem_Implementation()
+{
+	if (GetLifeState() == ELifeState::Dead)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried dropping an item");} 
+		return;
+	}
+	DropItem();
+}
+
+//======
