@@ -89,6 +89,7 @@ void AItem::UseItem()
 	//NADA
 }
 
+
 void AItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -135,5 +136,17 @@ void AItem::OnRep_ItemState() //this NEVER runs on the server
 		OnRep_AttachmentReplication(); //called when server attachement changes
 	}
 }
+//======
 
+//===INTERACT INTERFACE TESTING HOVER GLOW===
+void AItem::BeginHover()
+{
+	//TODO display "Pick up using E key?" ui?
+	ItemMesh->SetOverlayMaterial(OutlineMaterial);
+}
+
+void AItem::EndHover()
+{
+	ItemMesh->SetOverlayMaterial(nullptr);
+}
 //======

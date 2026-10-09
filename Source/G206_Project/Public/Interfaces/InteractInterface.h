@@ -22,6 +22,8 @@ class G206_PROJECT_API IInteractInterface
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
-	//virtual void Interact(AActor* Interactor);
-	//virtual bool CanInteract();
+	
+	virtual void BeginHover() {}
+	virtual void EndHover() {}
+	
 };

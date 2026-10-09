@@ -27,9 +27,11 @@ private:
 	EWeaponType WeaponType = EWeaponType::Unarmed;
 	
 	//===INTERACTABLE===
-	float TraceLength = 1000.f;
-	float TraceSphereRadius =25.f;
+	float TraceLength = 800.f;
+	float TraceSphereRadius = 35.f;
 	float InteractRange = 300.f;
+	
+	TWeakObjectPtr<AActor> HoveredActor;
 	//======
 	
 	//===ITEMS===
@@ -91,6 +93,7 @@ protected:
 	
 	//===INTERACTABLE===
 	bool InteractWithActorInView();
+	void UpdateHover();
 	//===
 	
 	//===ITEMS===

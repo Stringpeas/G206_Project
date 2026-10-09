@@ -4,11 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Interfaces/InteractInterface.h"
 #include "Item.generated.h"
 
 class UStaticMeshComponent;
 class UBoxComponent;
 class USceneComponent;
+class UMaterialInterface;
+
 
 UENUM(BlueprintType)
 enum class EItemState : uint8{
@@ -18,7 +21,7 @@ enum class EItemState : uint8{
 };
 
 UCLASS()
-class G206_PROJECT_API AItem : public AActor
+class G206_PROJECT_API AItem : public AActor, public IInteractInterface
 {
 	GENERATED_BODY()
 
@@ -38,6 +41,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = Socket)
 	FName OffHandSocketName;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Materials)
+	TObjectPtr<UMaterialInterface> OutlineMaterial;
 	
 	//===REPLICATE===
 	void SetItemStateOnServer(EItemState NewItemState);
@@ -62,7 +68,8 @@ public:
 	virtual void UseItem(); //Different items should override this
 	
 	//===INTERACT INTERFACE===
-	//virtual void Interact(AActor* Interactor);
+	virtual void BeginHover() override;
+	virtual void EndHover() override;
 	//======
 	
 	//===REPLICATION

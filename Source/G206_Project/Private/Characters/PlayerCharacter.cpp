@@ -7,6 +7,7 @@
 #include "EnhancedInputComponent.h"
 
 #include "Items/Item.h"
+#include "Interfaces/InteractInterface.h"
 
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
@@ -14,6 +15,7 @@
 
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
+#include "Chaos/Deformable/ChaosDeformableCollisionsProxy.h"
 
 #include "Net/UnrealNetwork.h"
 
@@ -41,11 +43,60 @@ APlayerCharacter::APlayerCharacter()
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	
+	if (IsLocallyControlled())
+	{
+		UpdateHover();
+	}
 }
 
 void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+void APlayerCharacter::UpdateHover()
+{
+	//pick up / interact code
+	const FVector Start = Camera->GetComponentLocation();
+	const FVector End = Start + Camera->GetForwardVector() * TraceLength;
+
+	FCollisionQueryParams IgnoreList;
+	IgnoreList.AddIgnoredActor(this); //player... will eventually be interactable...
+
+	FHitResult SphereHit;
+	GetWorld()->SweepSingleByChannel(
+		SphereHit,
+		Start,
+		End,
+		FQuat::Identity,
+		ECC_GameTraceChannel1, //interactable channel
+		FCollisionShape::MakeSphere(TraceSphereRadius),
+		IgnoreList);
+
+	AActor* HitActor = SphereHit.GetActor();
+	
+	if (IsValid(HitActor))
+	{
+		float DistanceBetweenPlayerAndInteractable = FVector::Dist(SphereHit.GetActor()->GetActorLocation(), GetActorLocation());
+		if (DistanceBetweenPlayerAndInteractable > InteractRange)
+		{
+			HitActor = nullptr; //dont glow it's too far away
+		} 
+	}
+	if (HitActor == HoveredActor){ return; } //hovering over the same thing
+	
+	if (IInteractInterface* OldHover = Cast<IInteractInterface>(HoveredActor.Get()))
+	{
+		OldHover->EndHover(); //at this point we know we're not hovering over our old hoveredActor
+	}
+	if (IInteractInterface* NewHover = Cast<IInteractInterface>(HitActor))
+	{
+		NewHover->BeginHover(); // new actor! make it glow
+	}
+    
+	HoveredActor = HitActor;
+	
 }
 
 void APlayerCharacter::NotifyControllerChanged()
@@ -273,6 +324,8 @@ bool APlayerCharacter::InteractWithActorInView()
 	return true;
 	
 }
+
+
 //======
 
 //===REPLICATION
