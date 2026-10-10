@@ -4,6 +4,9 @@
 
 #include "CoreMinimal.h"
 
+//okay i named this file character types but its gonna hold more things...
+//its too late to rename it without me being scared of breaking something
+
 UENUM(BlueprintType)
 enum class ELifeState : uint8 {
 	Healthy, //0
@@ -13,8 +16,14 @@ enum class ELifeState : uint8 {
 };
 
 UENUM(BlueprintType)
-enum class EWeaponType : uint8 {
-	Unarmed, //0
+enum class EHoldType : uint8 {
+	Default,
 	Melee,
 	Ranged
+};
+
+UENUM(BlueprintType)
+enum class EActionState : uint8 {
+	Nothing,
+	UsingItem,
 };

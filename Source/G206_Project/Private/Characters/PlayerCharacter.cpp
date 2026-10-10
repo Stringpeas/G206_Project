@@ -13,9 +13,10 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+#include "Animation/AnimMontage.h"
+
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
-#include "Chaos/Deformable/ChaosDeformableCollisionsProxy.h"
 
 #include "Net/UnrealNetwork.h"
 
@@ -124,7 +125,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(MovementAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Move);
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Look);
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Interact);
-		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Attack);
+		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_UseItem);
 		EnhancedInputComponent->BindAction(DropItemAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_DropItem);
 
 		//FOR JUMP... lets just use the regular Character.cpp jump for now
@@ -173,14 +174,18 @@ void APlayerCharacter::Input_Interact()
 	//do nothing, stow, or equip
 	Server_StowOrEquipItem();
 }
-void APlayerCharacter::Input_Attack()
+void APlayerCharacter::Input_UseItem()
 {
+
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Attack pressed");}
 	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: you are dead OR downed... cannot attack");} 
 		return;
 	}
+	
+	Server_UseItem();
+	
 }
 void APlayerCharacter::Input_DropItem()
 {
@@ -192,6 +197,7 @@ void APlayerCharacter::Input_DropItem()
 void APlayerCharacter::DropMainHandItem()
 {
 	if (!HasAuthority()){ return; }
+	if (ActionState == EActionState::UsingItem) { return; }
 	if( !IsValid(MainHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
@@ -203,6 +209,8 @@ void APlayerCharacter::DropMainHandItem()
 void APlayerCharacter::DropOffHandItem()
 {
 	if (!HasAuthority()){ return; }
+	if (ActionState == EActionState::UsingItem) { return; }
+
 	if( !IsValid(OffHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: off hand item is not valid");} 
@@ -211,10 +219,11 @@ void APlayerCharacter::DropOffHandItem()
 	OffHandItem->DropItem();
 	OffHandItem = nullptr;
 }
-
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
 	if (!HasAuthority()){ return; }
+	if (ActionState == EActionState::UsingItem) { return; }
+
 	if(!IsValid(Item) || Item->CanBePickedUp() == false)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: item is not valid OR cannot be picked up");} 
@@ -238,9 +247,18 @@ void APlayerCharacter::PickUpItem(AItem* Item)
 	MainHandItem = Item;
 	Item->Equip(GetMesh());
 }
+EHoldType APlayerCharacter::GetHoldType() const
+{
+	if (!IsValid(MainHandItem))
+	{
+		return EHoldType::Default;
+	}
+	return MainHandItem->GetHoldType();
+}
 void APlayerCharacter::StowOrEquipItem()
 {
 	if (!HasAuthority()){ return; }
+	if (ActionState == EActionState::UsingItem) { return; }
 
 	AItem* ItemToEquip = OffHandItem;
 	AItem* ItemToStow = MainHandItem;
@@ -261,7 +279,7 @@ void APlayerCharacter::StowOrEquipItem()
 void APlayerCharacter::DropItem()
 {
 	if (!HasAuthority()){ return; }
-	
+	if (ActionState == EActionState::UsingItem) { return; }
 	
 	if (IsValid(MainHandItem))
 	{
@@ -272,6 +290,14 @@ void APlayerCharacter::DropItem()
 	}
 }
 
+void APlayerCharacter::UseItemStart()
+{
+	ActionState = EActionState::UsingItem;
+}
+void APlayerCharacter::UseItemEnd()
+{
+	ActionState = EActionState::Nothing;
+}
 //======
 
 //===INTERACT===
@@ -337,7 +363,6 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, OffHandItem);
 
 }
-
 void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
 {
 	//the server has to double check no funny business is happening
@@ -356,12 +381,11 @@ void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client tried picking up item but was too far away");} 
 		return;
 	}
-	
+	if (ActionState == EActionState::UsingItem) { return; }
 	//absolutely nothing funny from this point on:
 	//youre free to pick up
 	PickUpItem(Item);
 }
-
 void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 {
 	if (GetLifeState() == ELifeState::Dead)
@@ -369,6 +393,7 @@ void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried stowing/equipping");} 
 		return;
 	}
+	if (ActionState == EActionState::UsingItem) { return; }
 	
 	StowOrEquipItem();
 }
@@ -379,7 +404,41 @@ void APlayerCharacter::Server_DropItem_Implementation()
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried dropping an item");} 
 		return;
 	}
+	if (ActionState == EActionState::UsingItem) { return; }
 	DropItem();
 }
+void APlayerCharacter::Server_UseItem_Implementation()
+{
+	if (ActionState == EActionState::UsingItem) { return; }
+	
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "client is dead OR downed and tried usingan item");} 
+		return;
+	}
+	
+	if (!IsValid(MainHandItem)) { return ; }
+	
+	if (UAnimMontage* Montage = MainHandItem->GetUseMontage())
+	{
+		int TotalMontageSections = Montage->GetNumSections();
+		int RandomSectionIndex = FMath::RandRange(0, TotalMontageSections - 1);
+		Multicast_PlayUseMontage(Montage, Montage->GetSectionName(RandomSectionIndex));
+		
+	} else {
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "no use anim montage for main hand item");} 
+	}
+		
+	
+	MainHandItem->UseItem();
+	
+}
+void APlayerCharacter::Multicast_PlayUseMontage_Implementation(UAnimMontage* Montage, FName SectionName)
+{
+	
+	if (!IsValid(Montage)) { return ; }
 
+	PlayAnimMontage(Montage, 1.f, SectionName);
+	
+}
 //======

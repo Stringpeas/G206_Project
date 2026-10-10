@@ -22,14 +22,10 @@ class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
 
 private:
 	
-	//===Weapon...? TODO i think players only need this but we'll see
-	UPROPERTY(EditAnywhere, Category = Combat)
-	EWeaponType WeaponType = EWeaponType::Unarmed;
-	
 	//===INTERACTABLE===
 	float TraceLength = 800.f;
 	float TraceSphereRadius = 35.f;
-	float InteractRange = 300.f;
+	float InteractRange = 225.f;
 	
 	TWeakObjectPtr<AActor> HoveredActor;
 	//======
@@ -87,7 +83,7 @@ protected:
 	void Input_Look(const FInputActionValue& val);
 	void Input_Jump();
 	void Input_Interact();
-	void Input_Attack();
+	void Input_UseItem();
 	void Input_DropItem();
 	//======
 	
@@ -113,14 +109,23 @@ protected:
 	
 	UFUNCTION(Server, Reliable)
 	void Server_DropItem();
+	
+	UFUNCTION(Server, Reliable)
+	void Server_UseItem();
+	
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_PlayUseMontage(UAnimMontage* Montage, FName SectionName);
+	
+	//=== USE ITEM TESTING ===
+	void UseItemStart();
+	void UseItemEnd();
+
+	
 public:
 	
 	//===SETTERS GETTERS
-	virtual EWeaponType GetWeaponType() const override{return WeaponType;}
+	virtual EHoldType GetHoldType() const override;
 
-	UFUNCTION(BlueprintCallable, Exec, Category = Combat)
-	void SetWeaponType(EWeaponType NewWeaponType) {WeaponType = NewWeaponType;}
-	
 	FORCEINLINE AItem* GetMainHandItem() const { return MainHandItem; }
 	FORCEINLINE AItem* GetOffHandItem() const { return OffHandItem; }
 

@@ -36,7 +36,16 @@ protected:
 	ELifeState LifeState = ELifeState::Healthy;
 	
 	UPROPERTY(BlueprintReadOnly, Category = State)
-	EWeaponType WeaponType = EWeaponType::Unarmed;
+	EHoldType HoldType = EHoldType::Default;
+	
+	UPROPERTY(BlueprintReadOnly, Category = State)
+	EActionState ActionState = EActionState::Nothing;
+	
+	
+	UFUNCTION()
+	void AnimNotify_UseItemStart();
+	UFUNCTION()
+	void AnimNotify_UseItemEnd();
 	
 public:
 	

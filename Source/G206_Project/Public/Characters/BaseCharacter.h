@@ -19,17 +19,27 @@ public:
 	ABaseCharacter();
 	
 	virtual void Tick(float DeltaTime) override;
-	
-	ELifeState GetLifeState() const;
-	virtual EWeaponType GetWeaponType() const { return EWeaponType::Unarmed; } //everyone besides player should be unarmed
+
 
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	
+	EActionState ActionState = EActionState::Nothing;
 
 private:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components, meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UHealthComponent> HealthComponent;
+	
+	
+public:
+	
+	ELifeState GetLifeState() const;
+	
+	virtual EHoldType GetHoldType() const { return EHoldType::Default; } 
+	
+	EActionState GetActionState() const { return ActionState; }
+	void SetActionState(EActionState NewState) {ActionState = NewState; }
 	
 };

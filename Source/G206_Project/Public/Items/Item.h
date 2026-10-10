@@ -5,13 +5,14 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interfaces/InteractInterface.h"
+#include "Characters/CharacterTypes.h"
 #include "Item.generated.h"
 
 class UStaticMeshComponent;
 class UBoxComponent;
 class USceneComponent;
 class UMaterialInterface;
-
+class UAnimMontage;
 
 UENUM(BlueprintType)
 enum class EItemState : uint8{
@@ -45,6 +46,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = Materials)
 	TObjectPtr<UMaterialInterface> OutlineMaterial;
 	
+	UPROPERTY(EditDefaultsOnly, Category = Animations)
+	TObjectPtr<UAnimMontage> UseMontage;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Item)
+	EHoldType HoldType = EHoldType::Default;
 	//===REPLICATE===
 	void SetItemStateOnServer(EItemState NewItemState);
 	
@@ -65,6 +71,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = Item)
 	void DropItem();
 	
+	//server
 	virtual void UseItem(); //Different items should override this
 	
 	//===INTERACT INTERFACE===
@@ -84,5 +91,7 @@ public:
 	//===GETTERS AND SETTERS===
 	FORCEINLINE EItemState GetItemState() const { return ItemState; }
 	FORCEINLINE bool CanBePickedUp() const { return ItemState == EItemState::CurrentlyOnFloor; }
+	FORCEINLINE UAnimMontage* GetUseMontage() const { return UseMontage; }
+	FORCEINLINE EHoldType GetHoldType() const { return HoldType; }
 	//======
 };

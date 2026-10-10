@@ -5,6 +5,7 @@
 #include "Characters/BaseCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+
 void UCharacterAnimInstance::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
@@ -28,6 +29,30 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	GroundSpeed = MovementComponent->Velocity.Size2D();
 	isFalling = MovementComponent->IsFalling();
 	LifeState = OwningCharacter->GetLifeState();
-	WeaponType = OwningCharacter->GetWeaponType();
+	HoldType = OwningCharacter->GetHoldType();
+	ActionState = OwningCharacter->GetActionState();
+	
+}
+
+void UCharacterAnimInstance::AnimNotify_UseItemStart()
+{
+	if (!OwningCharacter || !MovementComponent)
+	{
+		return;
+		
+		
+	}
+	
+	OwningCharacter->SetActionState(EActionState::UsingItem);
+
+}
+void UCharacterAnimInstance::AnimNotify_UseItemEnd()
+{
+	if (!OwningCharacter || !MovementComponent)
+	{
+		return;
+	}
+	
+	OwningCharacter->SetActionState(EActionState::Nothing);
 	
 }
