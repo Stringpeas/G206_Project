@@ -9,6 +9,7 @@
 
 
 class ABaseCharacter;
+class APlayerCharacter;
 class UCharacterMovementComponent;
 
 UCLASS()
@@ -18,8 +19,12 @@ class G206_PROJECT_API UCharacterAnimInstance : public UAnimInstance
 	
 private:
 	
+	//TODO just so i dont forget... i prob dont need both
 	UPROPERTY()
 	TObjectPtr<ABaseCharacter> OwningCharacter;
+
+	UPROPERTY()
+	TObjectPtr<APlayerCharacter> OwningPlayer; //... i have to fix this, just cast to player ignore owning char
 	
 	UPROPERTY()
 	TObjectPtr<UCharacterMovementComponent> MovementComponent;
@@ -47,6 +52,11 @@ protected:
 	UFUNCTION()
 	void AnimNotify_UseItemEnd();
 	
+	UFUNCTION()
+	void AnimNotify_StartSweeping();
+	UFUNCTION()
+	void AnimNotify_EndSweeping();
+
 public:
 	
 	virtual void NativeInitializeAnimation() override;

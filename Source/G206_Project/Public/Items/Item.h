@@ -93,5 +93,7 @@ public:
 	FORCEINLINE bool CanBePickedUp() const { return ItemState == EItemState::CurrentlyOnFloor; }
 	FORCEINLINE UAnimMontage* GetUseMontage() const { return UseMontage; }
 	FORCEINLINE EHoldType GetHoldType() const { return HoldType; }
+	FORCEINLINE UStaticMeshComponent* GetMesh() const { return ItemMesh; }
+
 	//======
 };

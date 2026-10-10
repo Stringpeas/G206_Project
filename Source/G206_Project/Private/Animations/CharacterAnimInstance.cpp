@@ -3,6 +3,8 @@
 
 #include "Animations/CharacterAnimInstance.h"
 #include "Characters/BaseCharacter.h"
+#include "Characters/PlayerCharacter.h"
+#include "Items/Weapons/MeleeWeapon.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 
@@ -11,6 +13,8 @@ void UCharacterAnimInstance::NativeInitializeAnimation()
 	Super::NativeInitializeAnimation();
 	
 	OwningCharacter = Cast<ABaseCharacter>(TryGetPawnOwner());
+	OwningPlayer = Cast<APlayerCharacter>(OwningCharacter);
+
 	if (OwningCharacter) {
 		MovementComponent = OwningCharacter->GetCharacterMovement();
 	}
@@ -55,4 +59,31 @@ void UCharacterAnimInstance::AnimNotify_UseItemEnd()
 	
 	OwningCharacter->SetActionState(EActionState::Nothing);
 	
+}
+
+void UCharacterAnimInstance::AnimNotify_StartSweeping()
+{
+	if (!OwningCharacter || !MovementComponent)
+	{
+		return;
+	}
+
+	if (AMeleeWeapon* Weapon = Cast<AMeleeWeapon>(OwningPlayer->GetMainHandItem()))
+	{
+		Weapon->StartSweeping();
+	}
+}
+
+void UCharacterAnimInstance::AnimNotify_EndSweeping()
+{
+	if (!OwningCharacter || !MovementComponent)
+	{
+		return;
+	}
+
+	if (AMeleeWeapon* Weapon = Cast<AMeleeWeapon>(OwningPlayer->GetMainHandItem()))
+	{
+		Weapon->EndSweeping();
+	}
+
 }
