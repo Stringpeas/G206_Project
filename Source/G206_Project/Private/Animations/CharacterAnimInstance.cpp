@@ -36,6 +36,17 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	HoldType = OwningCharacter->GetHoldType();
 	ActionState = OwningCharacter->GetActionState();
 	
+	float TargetUpperBodyWeight = 0.0f;
+	if ( HoldType != EHoldType::Default && LifeState != ELifeState::Downed)
+	{
+		TargetUpperBodyWeight = 1.0f;
+	}else
+	{
+		TargetUpperBodyWeight = 0.0f;
+	}
+	
+	UpperBodyWeight = FMath::FInterpTo(UpperBodyWeight, TargetUpperBodyWeight, DeltaSeconds, 5.0f);
+	
 }
 
 void UCharacterAnimInstance::AnimNotify_UseItemStart()
@@ -63,7 +74,7 @@ void UCharacterAnimInstance::AnimNotify_UseItemEnd()
 
 void UCharacterAnimInstance::AnimNotify_StartSweeping()
 {
-	if (!OwningCharacter || !MovementComponent)
+	if (!OwningPlayer || !MovementComponent)
 	{
 		return;
 	}
@@ -76,7 +87,7 @@ void UCharacterAnimInstance::AnimNotify_StartSweeping()
 
 void UCharacterAnimInstance::AnimNotify_EndSweeping()
 {
-	if (!OwningCharacter || !MovementComponent)
+	if (!OwningPlayer || !MovementComponent)
 	{
 		return;
 	}
