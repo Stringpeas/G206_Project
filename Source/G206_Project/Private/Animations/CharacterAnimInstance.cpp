@@ -58,9 +58,10 @@ void UCharacterAnimInstance::AnimNotify_UseItemStart()
 		
 	}
 	
-	OwningCharacter->SetActionState(EActionState::UsingItem);
+	OwningCharacter->SetActionState(EActionState::Busy);
 
 }
+
 void UCharacterAnimInstance::AnimNotify_UseItemEnd()
 {
 	if (!OwningCharacter || !MovementComponent)

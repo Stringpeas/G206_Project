@@ -25,5 +25,5 @@ enum class EHoldType : uint8 {
 UENUM(BlueprintType)
 enum class EActionState : uint8 {
 	Nothing,
-	UsingItem,
+	Busy,
 };

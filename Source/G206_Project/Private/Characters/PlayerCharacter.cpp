@@ -197,7 +197,7 @@ void APlayerCharacter::Input_DropItem()
 void APlayerCharacter::DropMainHandItem()
 {
 	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 	if( !IsValid(MainHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
@@ -209,7 +209,7 @@ void APlayerCharacter::DropMainHandItem()
 void APlayerCharacter::DropOffHandItem()
 {
 	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 
 	if( !IsValid(OffHandItem))
 	{
@@ -222,7 +222,7 @@ void APlayerCharacter::DropOffHandItem()
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
 	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 
 	if(!IsValid(Item) || Item->CanBePickedUp() == false)
 	{
@@ -258,7 +258,7 @@ EHoldType APlayerCharacter::GetHoldType() const
 void APlayerCharacter::StowOrEquipItem()
 {
 	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 
 	AItem* ItemToEquip = OffHandItem;
 	AItem* ItemToStow = MainHandItem;
@@ -279,7 +279,7 @@ void APlayerCharacter::StowOrEquipItem()
 void APlayerCharacter::DropItem()
 {
 	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 	
 	if (IsValid(MainHandItem))
 	{
@@ -290,15 +290,6 @@ void APlayerCharacter::DropItem()
 	}
 }
 
-void APlayerCharacter::UseItemStart()
-{
-	ActionState = EActionState::UsingItem;
-}
-void APlayerCharacter::UseItemEnd()
-{
-	ActionState = EActionState::Nothing;
-}
-//======
 
 //===INTERACT===
 bool APlayerCharacter::InteractWithActorInView()
@@ -381,10 +372,18 @@ void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client tried picking up item but was too far away");} 
 		return;
 	}
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
+	if (!Item->CanBePickedUp()) { return; }
+	
 	//absolutely nothing funny from this point on:
 	//youre free to pick up
 	PickUpItem(Item);
+	
+	if (GrabMontage)
+	{
+		Multicast_PlayMontage(GrabMontage, FName("Default"));
+	}
+	
 }
 void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 {
@@ -393,9 +392,17 @@ void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried stowing/equipping");} 
 		return;
 	}
-	if (ActionState == EActionState::UsingItem) { return; }
+	
+	if (ActionState == EActionState::Busy) { return; }
+	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
 	
 	StowOrEquipItem();
+	
+	if (SwapStowEquipMontage)
+	{
+		Multicast_PlayMontage(SwapStowEquipMontage, FName("Default"));
+	}
+	
 }
 void APlayerCharacter::Server_DropItem_Implementation()
 {
@@ -404,12 +411,19 @@ void APlayerCharacter::Server_DropItem_Implementation()
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "client is dead and tried dropping an item");} 
 		return;
 	}
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
+	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
+	
 	DropItem();
+	
+	if (DropMontage)
+	{
+		Multicast_PlayMontage(DropMontage, FName("Default"));
+	}
 }
 void APlayerCharacter::Server_UseItem_Implementation()
 {
-	if (ActionState == EActionState::UsingItem) { return; }
+	if (ActionState == EActionState::Busy) { return; }
 	
 	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
 	{
@@ -423,7 +437,7 @@ void APlayerCharacter::Server_UseItem_Implementation()
 	{
 		int TotalMontageSections = Montage->GetNumSections();
 		int RandomSectionIndex = FMath::RandRange(0, TotalMontageSections - 1);
-		Multicast_PlayUseMontage(Montage, Montage->GetSectionName(RandomSectionIndex));
+		Multicast_PlayMontage(Montage, Montage->GetSectionName(RandomSectionIndex));
 		
 	} else {
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "no use anim montage for main hand item");} 
@@ -433,7 +447,7 @@ void APlayerCharacter::Server_UseItem_Implementation()
 	MainHandItem->UseItem();
 	
 }
-void APlayerCharacter::Multicast_PlayUseMontage_Implementation(UAnimMontage* Montage, FName SectionName)
+void APlayerCharacter::Multicast_PlayMontage_Implementation(UAnimMontage* Montage, FName SectionName)
 {
 	
 	if (!IsValid(Montage)) { return ; }

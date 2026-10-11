@@ -15,6 +15,8 @@ class UInputAction;
 
 class AItem;
 
+class UAnimMontage;
+
 UCLASS()
 class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
 {
@@ -62,6 +64,15 @@ private:
 	TObjectPtr<UInputAction> DropItemAction;
 	//======
 	
+	//===ACTION MONTAGES===
+	UPROPERTY(EditDefaultsOnly, Category = Animations)
+	TObjectPtr<UAnimMontage> SwapStowEquipMontage;
+	UPROPERTY(EditDefaultsOnly, Category = Animations)
+	TObjectPtr<UAnimMontage> GrabMontage;
+	UPROPERTY(EditDefaultsOnly, Category = Animations)
+	TObjectPtr<UAnimMontage> DropMontage;
+	//======
+	
 public:
 	
 	APlayerCharacter();
@@ -72,6 +83,7 @@ public:
 	//===REPLICATION
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	//===
+
 	
 protected:
 	
@@ -103,23 +115,17 @@ protected:
 	//===SERVER RPC===
 	UFUNCTION(Server, Reliable)
 	void Server_PickUpItem(AItem* Item);
-	
 	UFUNCTION(Server, Reliable)
 	void Server_StowOrEquipItem();
-	
 	UFUNCTION(Server, Reliable)
 	void Server_DropItem();
-	
 	UFUNCTION(Server, Reliable)
 	void Server_UseItem();
-	
 	UFUNCTION(NetMulticast, Unreliable)
-	void Multicast_PlayUseMontage(UAnimMontage* Montage, FName SectionName);
+	void Multicast_PlayMontage(UAnimMontage* Montage, FName SectionName);
+	//===
 	
-	//=== USE ITEM TESTING ===
-	void UseItemStart();
-	void UseItemEnd();
-
+	
 	
 public:
 	
