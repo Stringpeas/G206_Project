@@ -46,9 +46,11 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = State)
 	EActionState ActionState = EActionState::Nothing;
 	
-	UPROPERTY(BlueprintReadOnly, Category = State)
+	UPROPERTY(BlueprintReadOnly, Category = Animations)
     float UpperBodyWeight = 0.f;
 	
+	UPROPERTY(BlueprintReadOnly, Category = Animations)
+	float ArmRotation = 0.f;
 	
 	UFUNCTION()
 	void AnimNotify_UseItemStart();

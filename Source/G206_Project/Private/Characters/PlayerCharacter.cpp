@@ -219,6 +219,25 @@ void APlayerCharacter::DropOffHandItem()
 	OffHandItem->DropItem();
 	OffHandItem = nullptr;
 }
+
+void APlayerCharacter::UpdateRotationMode()
+{
+	bool shouldFaceCamera = GetHoldType() == EHoldType::Ranged;
+	
+	if (shouldFaceCamera)
+	{
+		
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+		GetCharacterMovement()->bUseControllerDesiredRotation = true;
+		
+	} else
+	{
+		GetCharacterMovement()->bOrientRotationToMovement = true;
+		GetCharacterMovement()->bUseControllerDesiredRotation = false;
+		
+	}
+}
+
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
 	if (!HasAuthority()){ return; }
@@ -247,6 +266,12 @@ void APlayerCharacter::PickUpItem(AItem* Item)
 	MainHandItem = Item;
 	Item->Equip(GetMesh());
 }
+
+void APlayerCharacter::OnRep_MainHandItem()
+{
+	UpdateRotationMode();
+}
+
 EHoldType APlayerCharacter::GetHoldType() const
 {
 	if (!IsValid(MainHandItem))
@@ -378,6 +403,7 @@ void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
 	//absolutely nothing funny from this point on:
 	//youre free to pick up
 	PickUpItem(Item);
+	UpdateRotationMode();
 	
 	if (GrabMontage)
 	{
@@ -397,6 +423,7 @@ void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
 	
 	StowOrEquipItem();
+	UpdateRotationMode();
 	
 	if (SwapStowEquipMontage)
 	{
@@ -415,6 +442,7 @@ void APlayerCharacter::Server_DropItem_Implementation()
 	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
 	
 	DropItem();
+	UpdateRotationMode();
 	
 	if (DropMontage)
 	{

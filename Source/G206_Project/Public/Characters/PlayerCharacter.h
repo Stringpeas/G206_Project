@@ -33,7 +33,7 @@ private:
 	//======
 	
 	//===ITEMS===
-	UPROPERTY(VisibleAnywhere, Replicated, Category = Item)
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_MainHandItem, Category = Item)
 	TObjectPtr<AItem> MainHandItem = nullptr;
 	UPROPERTY(VisibleAnywhere, Replicated, Category = Item)
 	TObjectPtr<AItem> OffHandItem = nullptr;
@@ -110,9 +110,11 @@ protected:
 	void DropItem();
 	void DropMainHandItem();
 	void DropOffHandItem();
+	
+	void UpdateRotationMode();
 	//===
 	
-	//===SERVER RPC===
+	//===RPCs ETC===
 	UFUNCTION(Server, Reliable)
 	void Server_PickUpItem(AItem* Item);
 	UFUNCTION(Server, Reliable)
@@ -123,6 +125,9 @@ protected:
 	void Server_UseItem();
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayMontage(UAnimMontage* Montage, FName SectionName);
+	
+	UFUNCTION()
+	void OnRep_MainHandItem();
 	//===
 	
 	

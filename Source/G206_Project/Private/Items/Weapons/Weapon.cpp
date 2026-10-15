@@ -4,6 +4,8 @@
 #include "Items/Weapons/Weapon.h"
 #include "Components/HealthComponent.h"
 
+
+
 void AWeapon::DealDamageTo(AActor* HitActor)
 {
 	//if (!HasAuthority()) { return; }
