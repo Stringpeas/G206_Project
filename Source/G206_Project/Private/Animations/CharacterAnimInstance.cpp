@@ -55,7 +55,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	
 	if (HoldType != EHoldType::Ranged)
 	{
-		TargetArmRotation = FMath::Clamp(TargetArmRotation, -25.f, 25.f);
+		TargetArmRotation = FMath::Clamp(TargetArmRotation, -15.f, 35.f);
 	}else {
 		TargetArmRotation = FMath::Clamp(TargetArmRotation, -75.f, 75.f);
 	}

@@ -7,7 +7,7 @@
 #include "Characters/CharacterTypes.h"
 #include "HealthComponent.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnHealthChanged, UHealthComponent*, HealthComponent, float, OldValue, float, NewValue, AActor*, Instigator);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnHealthChanged, UHealthComponent*, HealthComponent, float, OldValue, float, NewValue);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLifeStateChanged, ELifeState, NewLifeState);
 
 
@@ -21,10 +21,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = Health)
 	float MaxHealth = 100.f;
 	
-	UPROPERTY(VisibleAnywhere, Category = Health)
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_Health, Category = Health)
 	float Health = 100.f;
 	
-	UPROPERTY(VisibleAnywhere, Category = Health)
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_LifeState, Category = Health)
 	ELifeState LifeState = ELifeState::Healthy;
 	
 	void UpdateLifeState();
@@ -32,16 +32,16 @@ private:
 public:	
 	
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-
+	
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	
 	UHealthComponent();
 	
 	UFUNCTION(BlueprintCallable, Category = Health)
-	void ChangeHealth(float Amount, AActor* Instigator);
+	void ChangeHealth(float Amount);
 
 	UFUNCTION(BlueprintCallable, Category = Health)
 	bool IsAlive();
-
-
 	
 	UPROPERTY(BlueprintAssignable, Category = Health)
 	FOnHealthChanged OnHealthChanged;
@@ -52,6 +52,14 @@ public:
 protected:
 	
 	virtual void BeginPlay() override;
+	
+	//===RPCs ETC===
+	UFUNCTION()
+	void OnRep_Health(float OldHealth);
+	
+	UFUNCTION()
+	void OnRep_LifeState();
+	//===
 	
 public:
 	//===GETTERS AND SETTERS

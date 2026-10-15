@@ -2,11 +2,14 @@
 
 #include "Components/HealthComponent.h"
 #include "Engine/Engine.h"
+#include "Net/UnrealNetwork.h"
+
 
 // Sets default values for this component's properties
 UHealthComponent::UHealthComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
 }
 
 
@@ -15,7 +18,7 @@ void UHealthComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	Health = MaxHealth;
+	if (GetOwner()->HasAuthority()) { Health = MaxHealth; }
 	
 }
 
@@ -28,8 +31,18 @@ void UHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	// ...
 }
 
-void UHealthComponent::ChangeHealth(float Amount, AActor* Instigator)
+void UHealthComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ThisClass, Health);
+	DOREPLIFETIME(ThisClass, LifeState);
+}
+
+void UHealthComponent::ChangeHealth(float Amount)
+{
+	
+	if (GetOwner()->HasAuthority() == false) { return; } //clients cannot use this function
+	
 	if (FMath::IsNearlyZero(Amount))
 	{
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
@@ -63,7 +76,7 @@ void UHealthComponent::ChangeHealth(float Amount, AActor* Instigator)
 		GetOwner()->GetName() + " healed " + FString::SanitizeFloat(Amount) + "|| Current Health: " + FString::SanitizeFloat(Health));
 	}
 
-	OnHealthChanged.Broadcast(this, OldHealth, Health, Instigator);
+	OnHealthChanged.Broadcast(this, OldHealth, Health);
 	UpdateLifeState();
 }
 
@@ -74,6 +87,9 @@ bool UHealthComponent::IsAlive()
 
 void UHealthComponent::UpdateLifeState()
 {
+	
+	if (GetOwner()->HasAuthority() == false) { return; } //clients cannot use this function
+
 	ELifeState NewLifeState;
 
 	if (Health <= 0.f){
@@ -98,3 +114,18 @@ void UHealthComponent::UpdateLifeState()
 	OnLifeStateChanged.Broadcast(LifeState);
 	
 }
+
+//===REPLICATIONNN===
+void UHealthComponent::OnRep_Health(float OldHealth)
+{
+	//the OldHealth variable SHOULD be auto filled by unreal with "Healths" old value
+	OnHealthChanged.Broadcast(this, OldHealth, Health);
+
+}
+
+void UHealthComponent::OnRep_LifeState()
+{
+	OnLifeStateChanged.Broadcast(LifeState);
+
+}
+//======

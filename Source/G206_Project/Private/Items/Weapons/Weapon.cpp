@@ -13,7 +13,7 @@ void AWeapon::DealDamageTo(AActor* HitActor)
 	
 	if (UHealthComponent* HealthComponent = HitActor->FindComponentByClass<UHealthComponent>())
 	{
-		HealthComponent->ChangeHealth(-Damage, GetOwner()); //owner of this weapon
+		HealthComponent->ChangeHealth(-Damage); //owner of this weapon
 	}
 	
 }
