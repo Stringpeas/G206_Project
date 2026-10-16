@@ -66,7 +66,4 @@ public:
 	UFUNCTION(BlueprintCallable, Category = Health)
 	ELifeState GetLifeState() const { return LifeState; }
 	
-	UFUNCTION(BlueprintCallable, Category = Health)
-	void SetLifeState(ELifeState NewLifeState) { LifeState = NewLifeState; }
-	
 };

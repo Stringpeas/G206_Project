@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "InputActionValue.h"
 #include "Characters/BaseCharacter.h"
+#include "Interfaces/InteractInterface.h"
 #include "PlayerCharacter.generated.h"
 
 class USpringArmComponent;
@@ -18,7 +19,7 @@ class AItem;
 class UAnimMontage;
 
 UCLASS()
-class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
+class G206_PROJECT_API APlayerCharacter : public ABaseCharacter,  public IInteractInterface
 {
 	GENERATED_BODY()
 
@@ -59,6 +60,8 @@ private:
 	UPROPERTY(EditAnywhere, Category = Input)
 	TObjectPtr<UInputAction> InteractAction;
 	UPROPERTY(EditAnywhere, Category = Input)
+	TObjectPtr<UInputAction> InteractHoldAction;
+	UPROPERTY(EditAnywhere, Category = Input)
 	TObjectPtr<UInputAction> AttackAction;
 	UPROPERTY(EditAnywhere, Category = Input)
 	TObjectPtr<UInputAction> DropItemAction;
@@ -71,7 +74,20 @@ private:
 	TObjectPtr<UAnimMontage> GrabMontage;
 	UPROPERTY(EditDefaultsOnly, Category = Animations)
 	TObjectPtr<UAnimMontage> DropMontage;
+	UPROPERTY(EditDefaultsOnly, Category = Animations)
+	TObjectPtr<UAnimMontage> InteractHoldMontage;
+	
 	//======
+	
+	//===PRIVATE ITEM FUNCTIONS===
+	void PickUpItem(AItem* Item);
+	void StowOrEquipItem();
+	void DropItem();
+	void DropMainHandItem();
+	void DropOffHandItem();
+	
+	void UpdateRotationMode();
+	//===
 	
 public:
 	
@@ -95,6 +111,7 @@ protected:
 	void Input_Look(const FInputActionValue& val);
 	void Input_Jump();
 	void Input_Interact();
+	void Input_InteractHold();
 	void Input_UseItem();
 	void Input_DropItem();
 	//======
@@ -102,16 +119,9 @@ protected:
 	//===INTERACTABLE===
 	bool InteractWithActorInView();
 	void UpdateHover();
-	//===
 	
-	//===ITEMS===
-	void PickUpItem(AItem* Item);
-	void StowOrEquipItem();
-	void DropItem();
-	void DropMainHandItem();
-	void DropOffHandItem();
-	
-	void UpdateRotationMode();
+	virtual void HoldInteract(AActor* Interactor) override;
+
 	//===
 	
 	//===RPCs ETC===
@@ -123,13 +133,14 @@ protected:
 	void Server_DropItem();
 	UFUNCTION(Server, Reliable)
 	void Server_UseItem();
+	UFUNCTION(Server, Reliable)
+	void Server_HoldInteract(AActor* Target);
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayMontage(UAnimMontage* Montage, FName SectionName);
 	
 	UFUNCTION()
 	void OnRep_MainHandItem();
 	//===
-	
 	
 	
 public:

@@ -25,5 +25,6 @@ public:
 	
 	virtual void BeginHover() {}
 	virtual void EndHover() {}
+	virtual void HoldInteract(AActor* Interactor) {}
 	
 };

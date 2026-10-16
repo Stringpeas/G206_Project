@@ -17,6 +17,8 @@
 
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
+#include "Components/HealthComponent.h"
+#include "Components/CapsuleComponent.h"
 
 #include "Net/UnrealNetwork.h"
 
@@ -39,13 +41,15 @@ APlayerCharacter::APlayerCharacter()
 	
 	Camera = CreateDefaultSubobject<UCameraComponent>("CAM");
 	Camera->SetupAttachment(SpringArm);
+	
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Block); //interactable channel
 }
 
 void APlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
-	if (IsLocallyControlled())
+	if (IsLocallyControlled()) //only on your machine
 	{
 		UpdateHover();
 	}
@@ -100,6 +104,12 @@ void APlayerCharacter::UpdateHover()
 	
 }
 
+void APlayerCharacter::HoldInteract(AActor* Interactor)
+{
+	//when someone is holding interact on THIS PLAYER, heal
+	HealthComponent->ChangeHealth(5);
+}
+
 void APlayerCharacter::NotifyControllerChanged()
 {
 	//was on begin play before... but guidelines saying to put it here instead
@@ -125,6 +135,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(MovementAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Move);
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Look);
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Interact);
+		EnhancedInputComponent->BindAction(InteractHoldAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_InteractHold);
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_UseItem);
 		EnhancedInputComponent->BindAction(DropItemAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_DropItem);
 
@@ -174,6 +185,16 @@ void APlayerCharacter::Input_Interact()
 	//do nothing, stow, or equip
 	Server_StowOrEquipItem();
 }
+void APlayerCharacter::Input_InteractHold()
+{
+	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Yellow, "hold pulse... hovering: " + GetNameSafe(HoveredActor.Get()));}
+	
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) {return;}
+	if (HoveredActor.IsValid())
+	{
+		Server_HoldInteract(HoveredActor.Get());
+	}
+}
 void APlayerCharacter::Input_UseItem()
 {
 
@@ -196,8 +217,6 @@ void APlayerCharacter::Input_DropItem()
 //===ITEMS===
 void APlayerCharacter::DropMainHandItem()
 {
-	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::Busy) { return; }
 	if( !IsValid(MainHandItem))
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "error: main hand item is not valid");} 
@@ -208,8 +227,6 @@ void APlayerCharacter::DropMainHandItem()
 }
 void APlayerCharacter::DropOffHandItem()
 {
-	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::Busy) { return; }
 
 	if( !IsValid(OffHandItem))
 	{
@@ -240,8 +257,6 @@ void APlayerCharacter::UpdateRotationMode()
 
 void APlayerCharacter::PickUpItem(AItem* Item)
 {
-	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::Busy) { return; }
 
 	if(!IsValid(Item) || Item->CanBePickedUp() == false)
 	{
@@ -282,8 +297,6 @@ EHoldType APlayerCharacter::GetHoldType() const
 }
 void APlayerCharacter::StowOrEquipItem()
 {
-	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::Busy) { return; }
 
 	AItem* ItemToEquip = OffHandItem;
 	AItem* ItemToStow = MainHandItem;
@@ -303,8 +316,6 @@ void APlayerCharacter::StowOrEquipItem()
 }
 void APlayerCharacter::DropItem()
 {
-	if (!HasAuthority()){ return; }
-	if (ActionState == EActionState::Busy) { return; }
 	
 	if (IsValid(MainHandItem))
 	{
@@ -314,7 +325,7 @@ void APlayerCharacter::DropItem()
 		DropOffHandItem();
 	}
 }
-
+//======
 
 //===INTERACT===
 bool APlayerCharacter::InteractWithActorInView()
@@ -366,8 +377,6 @@ bool APlayerCharacter::InteractWithActorInView()
 	return true;
 	
 }
-
-
 //======
 
 //===REPLICATION
@@ -473,6 +482,29 @@ void APlayerCharacter::Server_UseItem_Implementation()
 		
 	
 	MainHandItem->UseItem();
+	
+}
+void APlayerCharacter::Server_HoldInteract_Implementation(AActor* Target)
+{
+	//me holding interact on something else
+	if (!IsValid(Target)) { return; }
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "client is dead OR downed and tried usingan item");} 
+		return;
+	}
+	if (FVector::Dist(Target->GetActorLocation(), GetActorLocation()) > InteractRange) { return; }
+	
+	if (IInteractInterface* PotentialInteractableActor = Cast<IInteractInterface>(Target))
+	{
+		PotentialInteractableActor->HoldInteract(this); //hold interact takes the player peforming the action
+		
+		//todo move so it loops
+		//if (InteractHoldMontage)
+		//{
+			//Multicast_PlayMontage(InteractHoldMontage, FName("Default"));
+		//}
+	}
 	
 }
 void APlayerCharacter::Multicast_PlayMontage_Implementation(UAnimMontage* Montage, FName SectionName)

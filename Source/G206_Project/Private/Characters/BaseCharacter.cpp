@@ -21,6 +21,9 @@ void ABaseCharacter::BeginPlay()
 	DefaultSpeed = GetCharacterMovement()->MaxWalkSpeed;
 	DefaultRotationRate = GetCharacterMovement()->RotationRate;
 	
+	HealthComponent->OnLifeStateChanged.AddDynamic(this, &ABaseCharacter::HandleLifeStateChanged);
+	HandleLifeStateChanged(GetLifeState());
+	
 }
 
 void ABaseCharacter::Tick(float DeltaTime)
@@ -33,6 +36,21 @@ ELifeState ABaseCharacter::GetLifeState() const
 {
 	return HealthComponent->GetLifeState();
 }
+
+void ABaseCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
+{
+	//Our material has a Bloody parameter! when our life state changes to injured lets swap to the bloody texture
+	//will not crash if a child of BaseCharacter does not have a material with bloody parameter
+	if (NewLifeState == ELifeState::Healthy)
+	{
+		GetMesh()->SetScalarParameterValueOnMaterials("Bloody", 0.f);
+	}else
+	{
+		GetMesh()->SetScalarParameterValueOnMaterials("Bloody", 1.f);
+	}
+	
+}
+
 
 void ABaseCharacter::SetActionState(EActionState NewState)
 {

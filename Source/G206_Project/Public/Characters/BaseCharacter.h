@@ -15,14 +15,15 @@ class G206_PROJECT_API ABaseCharacter : public ACharacter
 	GENERATED_BODY()
 
 private:
-	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components, meta = (AllowPrivateAccess = "true"))
-	TObjectPtr<UHealthComponent> HealthComponent;
 
 	float DefaultSpeed = 0.0f;
 	FRotator DefaultRotationRate = FRotator::ZeroRotator;
 	
 protected:
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components)
+	TObjectPtr<UHealthComponent> HealthComponent;
+	
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 	
@@ -49,4 +50,7 @@ public:
 	void SetDefaultWalkSpeed(float NewSpeed);
 	void SetActionState(EActionState NewState);
 	
+	//===MATERIALS===
+	UFUNCTION()
+	void HandleLifeStateChanged(ELifeState NewLifeState);
 };
