@@ -3,17 +3,28 @@
 
 #include "Items/Weapons/RangedWeapon.h"
 #include "DrawDebugHelpers.h"
-
+#include "Net/UnrealNetwork.h"
 
 void ARangedWeapon::BeginPlay()
 {
 	Super::BeginPlay();
+	if (HasAuthority()){Ammo = MaxAmmo; }
 	
 }
 
-void ARangedWeapon::UseItem()
+void ARangedWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::UseItem();
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ThisClass, Ammo);
+}
+
+bool ARangedWeapon::UseItem()
+{
+	//Super::UseItem();
+	
+	if (Ammo <= 0) { return false; }
+	
+	Ammo--;
 	
 	FVector StartingPos = GetActorLocation();
 	FVector EndingPos;
@@ -22,6 +33,20 @@ void ARangedWeapon::UseItem()
 	{
 		PerformLineTrace(StartingPos, EndingPos);
 	}
+	
+	return true;
+}
+
+bool ARangedWeapon::RestoreAmmo(int Amount)
+{
+	
+	if (!HasAuthority()) { return false; }
+	
+	if (Amount <= 0 || Ammo >= MaxAmmo) { return false; } //nothing happened... for the dont consume charge part
+
+	Ammo = FMath::Clamp(Ammo + Amount, 0, MaxAmmo);
+	
+	return true;
 	
 }
 

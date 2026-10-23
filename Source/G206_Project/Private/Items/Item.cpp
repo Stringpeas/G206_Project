@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/InteractableComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Net/UnrealNetwork.h"
 
@@ -26,6 +27,8 @@ AItem::AItem()
 	ItemMesh = CreateDefaultSubobject<UStaticMeshComponent>("IM");
 	ItemMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ItemMesh->SetupAttachment(GetRootComponent());
+	
+	InteractableComponent = CreateDefaultSubobject<UInteractableComponent>("IC");
 	
 	bReplicates = true;
 	SetReplicatingMovement(true);
@@ -84,8 +87,9 @@ void AItem::DropItem()
 	
 }
 
-void AItem::UseItem()
+bool AItem::UseItem()
 {
+	return true;
 	//NADA
 }
 
@@ -135,18 +139,5 @@ void AItem::OnRep_ItemState() //this NEVER runs on the server
 	{
 		OnRep_AttachmentReplication(); //called when server attachement changes
 	}
-}
-//======
-
-//===INTERACT INTERFACE TESTING HOVER GLOW===
-void AItem::BeginHover()
-{
-	//TODO display "Pick up using E key?" ui?
-	ItemMesh->SetOverlayMaterial(OutlineMaterial);
-}
-
-void AItem::EndHover()
-{
-	ItemMesh->SetOverlayMaterial(nullptr);
 }
 //======

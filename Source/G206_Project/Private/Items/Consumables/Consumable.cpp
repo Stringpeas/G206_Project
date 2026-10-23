@@ -1,0 +1,72 @@
+// G206 PROJECT: Aether Albert | Colin Wuthmann | Miguel Domingues
+
+
+#include "Items/Consumables/Consumable.h"
+
+#include "Components/HealthComponent.h"
+#include "Engine/Engine.h"
+
+//upset that i have to do this but... im too lazy to redesign at this point
+#include "Characters/PlayerCharacter.h"
+#include "Items/Weapons/RangedWeapon.h"
+
+
+void AConsumable::BeginPlay()
+{
+	Super::BeginPlay();
+	if (HasAuthority()){UsesRemaining = MaxUses;}
+	
+}
+
+bool AConsumable::UseItem()
+{
+	
+	bool bConsumedCharge = false; //only true if effect acc did something/should be consumed
+	
+	APlayerCharacter* Player = Cast<APlayerCharacter>(GetOwner());
+	
+	if (!IsValid(Player)) { return false; }
+	
+	//HealAmount,AmmoAmount,SpeedMultiplier,SpeedDuration
+	if (HealAmount > 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "CONSUMABLE HEAL");} 
+		if (UHealthComponent* PlayerHealthComponent = Player->GetHealthComponent())
+		{
+			if (PlayerHealthComponent->ChangeHealth(HealAmount)) {bConsumedCharge = true;}
+		}
+		
+	}
+	
+	if (AmmoAmount > 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "CONSUMABLE AMMO");} 
+		if (ARangedWeapon* RangedWeapon = Cast<ARangedWeapon>(Player->GetOffHandItem()))
+		{
+			if (RangedWeapon->RestoreAmmo(AmmoAmount)) {bConsumedCharge = true;}
+		}
+	}
+	
+	if (SpeedMultiplier > 0 && SpeedDuration > 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "CONSUMABLE SPEED");}
+		if (Player->ApplySpeedBuff(SpeedMultiplier, SpeedDuration)) {bConsumedCharge = true;}
+		
+	}
+	
+	//if(daylightamount > 0) //when we add daylight later on
+	
+	if (!bConsumedCharge) { return false; } //if we didnt consume... return false... nothing happened!
+
+	UsesRemaining--;
+	
+	if (UsesRemaining <= 0)
+	{
+		Destroy();
+	}
+	
+	return true;
+	
+}
+
+

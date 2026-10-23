@@ -12,7 +12,6 @@ UHealthComponent::UHealthComponent()
 	SetIsReplicatedByDefault(true);
 }
 
-
 // Called when the game starts
 void UHealthComponent::BeginPlay()
 {
@@ -38,28 +37,28 @@ void UHealthComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, LifeState);
 }
 
-void UHealthComponent::ChangeHealth(float Amount)
+bool UHealthComponent::ChangeHealth(float Amount)
 {
 	
-	if (GetOwner()->HasAuthority() == false) { return; } //clients cannot use this function
+	if (GetOwner()->HasAuthority() == false) { return false; } //clients cannot use this function
 	
 	if (FMath::IsNearlyZero(Amount))
 	{
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
 		"ChangeHealth failed... Amount was ZERO");
-		return; // is zero
+		return false; // is zero
 	}
-	if (!IsAlive())
+	if (!CanChangeHealth())
 	{
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
 		GetOwner()->GetName() + " is not alive... cannot change health");
-		return; //dead
+		return false; //dead
 	}
 	if (Amount > 0.f && Health >= MaxHealth)
 	{
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
 		GetOwner()->GetName() + " is already at full health");
-		return;
+		return false;
 	}
 
 	const float OldHealth = Health;
@@ -75,14 +74,15 @@ void UHealthComponent::ChangeHealth(float Amount)
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
 		GetOwner()->GetName() + " healed " + FString::SanitizeFloat(Amount) + "|| Current Health: " + FString::SanitizeFloat(Health));
 	}
-
+	
 	OnHealthChanged.Broadcast(this, OldHealth, Health);
 	UpdateLifeState();
+	return true;
 }
 
-bool UHealthComponent::IsAlive()
+bool UHealthComponent::CanChangeHealth()
 {
-	return Health > 0.f;
+	return LifeState != ELifeState::Dead && LifeState != ELifeState::Downed;
 }
 
 void UHealthComponent::UpdateLifeState()
@@ -114,6 +114,20 @@ void UHealthComponent::UpdateLifeState()
 	OnLifeStateChanged.Broadcast(LifeState);
 	
 }
+
+void UHealthComponent::Revive()
+{
+	if (!GetOwner()->HasAuthority()) { return; } //revive runs on server
+	if (LifeState != ELifeState::Downed) { return; } 
+	
+	float OldHealth = Health;
+	Health = MaxHealth / 3;
+	OnHealthChanged.Broadcast(this, OldHealth, Health);
+	
+	UpdateLifeState();
+	
+}
+
 
 //===REPLICATIONNN===
 void UHealthComponent::OnRep_Health(float OldHealth)

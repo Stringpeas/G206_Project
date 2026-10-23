@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "InputActionValue.h"
 #include "Characters/BaseCharacter.h"
-#include "Interfaces/InteractInterface.h"
 #include "PlayerCharacter.generated.h"
 
 class USpringArmComponent;
@@ -15,11 +14,12 @@ class UInputMappingContext;
 class UInputAction;
 
 class AItem;
+class UInteractableComponent;
 
 class UAnimMontage;
 
 UCLASS()
-class G206_PROJECT_API APlayerCharacter : public ABaseCharacter,  public IInteractInterface
+class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
 {
 	GENERATED_BODY()
 
@@ -28,9 +28,12 @@ private:
 	//===INTERACTABLE===
 	float TraceLength = 800.f;
 	float TraceSphereRadius = 35.f;
-	float InteractRange = 225.f;
-	
+	float InteractRange = 205.f;
+
 	TWeakObjectPtr<AActor> HoveredActor;
+	
+	UPROPERTY(VisibleAnywhere, Category = Components)
+	TObjectPtr<UInteractableComponent> InteractableComponent;
 	//======
 	
 	//===ITEMS===
@@ -76,7 +79,6 @@ private:
 	TObjectPtr<UAnimMontage> DropMontage;
 	UPROPERTY(EditDefaultsOnly, Category = Animations)
 	TObjectPtr<UAnimMontage> InteractHoldMontage;
-	
 	//======
 	
 	//===PRIVATE ITEM FUNCTIONS===
@@ -88,7 +90,7 @@ private:
 	
 	void UpdateRotationMode();
 	//===
-	
+
 public:
 	
 	APlayerCharacter();
@@ -96,10 +98,12 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
+	virtual void HandleLifeStateChanged(ELifeState NewLifeState) override;
+	
 	//===REPLICATION
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	//===
-
+	
 	
 protected:
 	
@@ -120,8 +124,8 @@ protected:
 	bool InteractWithActorInView();
 	void UpdateHover();
 	
-	virtual void HoldInteract(AActor* Interactor) override;
-
+	UFUNCTION()
+	void HandleHoldCompleted(AActor* Interactor);
 	//===
 	
 	//===RPCs ETC===
@@ -135,7 +139,7 @@ protected:
 	void Server_UseItem();
 	UFUNCTION(Server, Reliable)
 	void Server_HoldInteract(AActor* Target);
-	UFUNCTION(NetMulticast, Unreliable)
+	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlayMontage(UAnimMontage* Montage, FName SectionName);
 	
 	UFUNCTION()
@@ -147,8 +151,8 @@ public:
 	
 	//===SETTERS GETTERS
 	virtual EHoldType GetHoldType() const override;
-
+	
 	FORCEINLINE AItem* GetMainHandItem() const { return MainHandItem; }
 	FORCEINLINE AItem* GetOffHandItem() const { return OffHandItem; }
-
+	
 };

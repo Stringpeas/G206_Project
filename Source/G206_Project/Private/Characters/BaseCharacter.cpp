@@ -4,6 +4,7 @@
 #include "Characters/BaseCharacter.h"
 #include "Components/HealthComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "TimerManager.h"
 
 // Sets default values
 ABaseCharacter::ABaseCharacter()
@@ -12,7 +13,6 @@ ABaseCharacter::ABaseCharacter()
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>("HC");
 
 }
-
 
 void ABaseCharacter::BeginPlay()
 {
@@ -48,7 +48,7 @@ void ABaseCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
 	{
 		GetMesh()->SetScalarParameterValueOnMaterials("Bloody", 1.f);
 	}
-	
+	ApplyMovementChanges();
 }
 
 
@@ -66,14 +66,39 @@ void ABaseCharacter::SetDefaultWalkSpeed(float NewSpeed)
 
 void ABaseCharacter::ApplyMovementChanges()
 {
+	float NewSpeed = DefaultSpeed * DefaultSpeedMultiplier;
+	FRotator NewRotationRate = DefaultRotationRate;
+	
 	if (ActionState == EActionState::Busy)
 	{
-		GetCharacterMovement()->MaxWalkSpeed = DefaultSpeed / BusySpeedDivider;
-		GetCharacterMovement()->RotationRate = DefaultRotationRate * (1.f / BusyRotationDivider);
-	}else
-	{
-		GetCharacterMovement()->MaxWalkSpeed = DefaultSpeed;
-		GetCharacterMovement()->RotationRate = DefaultRotationRate;
+		NewSpeed = NewSpeed / BusySpeedDivider;
+		NewRotationRate = NewRotationRate * (1.f / BusyRotationDivider);
 	}
+	
+	if (GetLifeState() == ELifeState::Injured) {
+		
+		NewSpeed = NewSpeed / InjuredSpeedDivider;
+		
+	}
+	
+	GetCharacterMovement()->MaxWalkSpeed = NewSpeed;
+	GetCharacterMovement()->RotationRate = NewRotationRate;
+	
 }
 
+bool ABaseCharacter::ApplySpeedBuff(float Multiplier, float Duration)
+{
+	DefaultSpeedMultiplier = Multiplier;
+	
+	ApplyMovementChanges();
+	
+	GetWorldTimerManager().SetTimer(SpeedMultiplierTimer, this, &ThisClass::EndSpeedBuff, Duration, false);
+	
+	return true;
+}
+
+void ABaseCharacter::EndSpeedBuff()
+{
+	DefaultSpeedMultiplier = 1.f;
+	ApplyMovementChanges();
+}

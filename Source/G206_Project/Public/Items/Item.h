@@ -4,14 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "Interfaces/InteractInterface.h"
 #include "Characters/CharacterTypes.h"
 #include "Item.generated.h"
 
+class UInteractableComponent;
 class UStaticMeshComponent;
 class UBoxComponent;
 class USceneComponent;
-class UMaterialInterface;
 class UAnimMontage;
 
 UENUM(BlueprintType)
@@ -22,7 +21,7 @@ enum class EItemState : uint8{
 };
 
 UCLASS()
-class G206_PROJECT_API AItem : public AActor, public IInteractInterface
+class G206_PROJECT_API AItem : public AActor
 {
 	GENERATED_BODY()
 
@@ -34,6 +33,9 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UBoxComponent> CollisionBox;
 	
+	UPROPERTY(VisibleAnywhere, Category = Components)
+	TObjectPtr<UInteractableComponent> InteractableComponent;
+	
 	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_ItemState, Category = Item)
 	EItemState ItemState = EItemState::CurrentlyOnFloor;
 	
@@ -42,9 +44,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = Socket)
 	FName OffHandSocketName;
-	
-	UPROPERTY(EditDefaultsOnly, Category = Materials)
-	TObjectPtr<UMaterialInterface> OutlineMaterial;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Animations)
 	TObjectPtr<UAnimMontage> UseMontage;
@@ -72,12 +71,7 @@ public:
 	void DropItem();
 	
 	//server
-	virtual void UseItem(); //Different items should override this
-	
-	//===INTERACT INTERFACE===
-	virtual void BeginHover() override;
-	virtual void EndHover() override;
-	//======
+	virtual bool UseItem(); //Different items should override thi
 	
 	//===REPLICATION
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

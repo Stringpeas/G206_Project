@@ -19,6 +19,11 @@ private:
 	float DefaultSpeed = 0.0f;
 	FRotator DefaultRotationRate = FRotator::ZeroRotator;
 	
+	float DefaultSpeedMultiplier = 1.0f;
+	FTimerHandle SpeedMultiplierTimer;
+	
+	void EndSpeedBuff();
+	
 protected:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components)
@@ -30,6 +35,9 @@ protected:
 	EActionState ActionState = EActionState::Nothing;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Movement)
+	float InjuredSpeedDivider = 1.25f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Movement)
 	float BusySpeedDivider = 1.25f;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Movement)
@@ -39,7 +47,11 @@ public:
 	
 	// Sets default values for this character's properties
 	ABaseCharacter();
+	
 	void ApplyMovementChanges();
+	
+	bool ApplySpeedBuff(float Multiplier, float Duration);
+	
 	virtual void Tick(float DeltaTime) override;
 
 	
@@ -47,10 +59,12 @@ public:
 	virtual EHoldType GetHoldType() const { return EHoldType::Default; } 
 	EActionState GetActionState() const { return ActionState; }
 	
+	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
+	
 	void SetDefaultWalkSpeed(float NewSpeed);
 	void SetActionState(EActionState NewState);
 	
 	//===MATERIALS===
 	UFUNCTION()
-	void HandleLifeStateChanged(ELifeState NewLifeState);
+	virtual void HandleLifeStateChanged(ELifeState NewLifeState);
 };

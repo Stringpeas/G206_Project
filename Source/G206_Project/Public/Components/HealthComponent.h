@@ -38,16 +38,21 @@ public:
 	UHealthComponent();
 	
 	UFUNCTION(BlueprintCallable, Category = Health)
-	void ChangeHealth(float Amount);
+	bool ChangeHealth(float Amount);
 
 	UFUNCTION(BlueprintCallable, Category = Health)
-	bool IsAlive();
+	bool CanChangeHealth();
 	
 	UPROPERTY(BlueprintAssignable, Category = Health)
 	FOnHealthChanged OnHealthChanged;
 	
 	UPROPERTY(BlueprintAssignable, Category = Health)
 	FOnLifeStateChanged OnLifeStateChanged;
+	
+	UFUNCTION(BlueprintCallable, Category = Health)
+	ELifeState GetLifeState() const { return LifeState; }
+	
+	void Revive();
 	
 protected:
 	
@@ -60,10 +65,5 @@ protected:
 	UFUNCTION()
 	void OnRep_LifeState();
 	//===
-	
-public:
-	//===GETTERS AND SETTERS
-	UFUNCTION(BlueprintCallable, Category = Health)
-	ELifeState GetLifeState() const { return LifeState; }
 	
 };

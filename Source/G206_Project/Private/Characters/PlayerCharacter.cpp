@@ -7,7 +7,8 @@
 #include "EnhancedInputComponent.h"
 
 #include "Items/Item.h"
-#include "Interfaces/InteractInterface.h"
+#include "Components/InteractableComponent.h"
+#include "Components/HealthComponent.h"
 
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
@@ -17,7 +18,6 @@
 
 #include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
-#include "Components/HealthComponent.h"
 #include "Components/CapsuleComponent.h"
 
 #include "Net/UnrealNetwork.h"
@@ -42,6 +42,8 @@ APlayerCharacter::APlayerCharacter()
 	Camera = CreateDefaultSubobject<UCameraComponent>("CAM");
 	Camera->SetupAttachment(SpringArm);
 	
+	InteractableComponent = CreateDefaultSubobject<UInteractableComponent>("IC");
+	
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Block); //interactable channel
 }
 
@@ -58,6 +60,8 @@ void APlayerCharacter::Tick(float DeltaTime)
 void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	InteractableComponent->OnHoldCompleted.AddDynamic(this, &APlayerCharacter::HandleHoldCompleted);
 }
 
 void APlayerCharacter::UpdateHover()
@@ -89,25 +93,36 @@ void APlayerCharacter::UpdateHover()
 			HitActor = nullptr; //dont glow it's too far away
 		} 
 	}
-	if (HitActor == HoveredActor){ return; } //hovering over the same thing
 	
-	if (IInteractInterface* OldHover = Cast<IInteractInterface>(HoveredActor.Get()))
+	if (HitActor == HoveredActor){ return; } //hovering over the same thing
+
+	
+	if (HoveredActor.IsValid())
 	{
-		OldHover->EndHover(); //at this point we know we're not hovering over our old hoveredActor
+		if (UInteractableComponent* OldHover = HoveredActor->FindComponentByClass<UInteractableComponent>())
+		{
+			OldHover->HideOutline(); //at this point we know we're not hovering over our old hoveredActor
+		}
 	}
-	if (IInteractInterface* NewHover = Cast<IInteractInterface>(HitActor))
+
+	if (IsValid(HitActor))
 	{
-		NewHover->BeginHover(); // new actor! make it glow
+			if (UInteractableComponent* NewHover = HitActor->FindComponentByClass<UInteractableComponent>())
+        	{
+        		NewHover->ShowOutline(); // new actor! make it glow
+        	}
 	}
+
     
 	HoveredActor = HitActor;
 	
 }
 
-void APlayerCharacter::HoldInteract(AActor* Interactor)
+void APlayerCharacter::HandleHoldCompleted(AActor* Interactor)
 {
-	//when someone is holding interact on THIS PLAYER, heal
-	HealthComponent->ChangeHealth(5);
+	
+	HealthComponent->Revive();
+	
 }
 
 void APlayerCharacter::NotifyControllerChanged()
@@ -134,7 +149,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	{
 		EnhancedInputComponent->BindAction(MovementAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Move);
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Look);
-		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_Interact);
+		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_Interact);
 		EnhancedInputComponent->BindAction(InteractHoldAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Input_InteractHold);
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_UseItem);
 		EnhancedInputComponent->BindAction(DropItemAction, ETriggerEvent::Started, this, &APlayerCharacter::Input_DropItem);
@@ -295,6 +310,13 @@ EHoldType APlayerCharacter::GetHoldType() const
 	}
 	return MainHandItem->GetHoldType();
 }
+
+void APlayerCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
+{
+	Super::HandleLifeStateChanged(NewLifeState);
+	InteractableComponent->SetActive(NewLifeState == ELifeState::Downed);
+}
+
 void APlayerCharacter::StowOrEquipItem()
 {
 
@@ -367,14 +389,9 @@ bool APlayerCharacter::InteractWithActorInView()
 		Server_PickUpItem(Item);
 		return true;
 	}	
-	//IInteractInterface* InteractInterface = Cast<IInteractInterface>(SphereHit.GetActor());
-	//if (InteractInterface) {
 
-		//InteractInterface->Execute_Interact(SphereHit.GetActor(), SphereHit.ImpactPoint);
-
-	//}
 	
-	return true;
+	return false;
 	
 }
 //======
@@ -388,6 +405,8 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, OffHandItem);
 
 }
+
+
 void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
 {
 	//the server has to double check no funny business is happening
@@ -429,7 +448,12 @@ void APlayerCharacter::Server_StowOrEquipItem_Implementation()
 	}
 	
 	if (ActionState == EActionState::Busy) { return; }
-	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
+	if (!IsValid(MainHandItem) && !IsValid(OffHandItem))
+	{
+		MainHandItem = nullptr;
+		OffHandItem = nullptr;
+		return;
+	}
 	
 	StowOrEquipItem();
 	UpdateRotationMode();
@@ -448,7 +472,12 @@ void APlayerCharacter::Server_DropItem_Implementation()
 		return;
 	}
 	if (ActionState == EActionState::Busy) { return; }
-	if (!IsValid(MainHandItem) && !IsValid(OffHandItem)) { return; }
+	if (!IsValid(MainHandItem) && !IsValid(OffHandItem))
+	{
+		MainHandItem = nullptr;
+		OffHandItem = nullptr;
+		return;
+	}
 	
 	DropItem();
 	UpdateRotationMode();
@@ -468,7 +497,13 @@ void APlayerCharacter::Server_UseItem_Implementation()
 		return;
 	}
 	
-	if (!IsValid(MainHandItem)) { return ; }
+	if (!IsValid(MainHandItem))
+	{
+		MainHandItem = nullptr;
+		return;
+	}
+	
+	if (!MainHandItem->UseItem()) { return; }
 	
 	if (UAnimMontage* Montage = MainHandItem->GetUseMontage())
 	{
@@ -479,15 +514,19 @@ void APlayerCharacter::Server_UseItem_Implementation()
 	} else {
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "no use anim montage for main hand item");} 
 	}
-		
 	
-	MainHandItem->UseItem();
+	//WE HAVE TO CHECK IF ITS VALID ONCE MORE BECAUSE IF IT WAS CONSUMED WE GOTTA CLEAR THE ITEM POINTER
+	if (!IsValid(MainHandItem))
+	{
+		MainHandItem = nullptr;
+		UpdateRotationMode();
+	}
 	
 }
 void APlayerCharacter::Server_HoldInteract_Implementation(AActor* Target)
 {
 	//me holding interact on something else
-	if (!IsValid(Target)) { return; }
+	if (!IsValid(Target) || Target == this) { return; }
 	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "client is dead OR downed and tried usingan item");} 
@@ -495,15 +534,12 @@ void APlayerCharacter::Server_HoldInteract_Implementation(AActor* Target)
 	}
 	if (FVector::Dist(Target->GetActorLocation(), GetActorLocation()) > InteractRange) { return; }
 	
-	if (IInteractInterface* PotentialInteractableActor = Cast<IInteractInterface>(Target))
+	if (UInteractableComponent* PotentialInteractableActor = Target->FindComponentByClass<UInteractableComponent>())
 	{
-		PotentialInteractableActor->HoldInteract(this); //hold interact takes the player peforming the action
-		
-		//todo move so it loops
-		//if (InteractHoldMontage)
-		//{
-			//Multicast_PlayMontage(InteractHoldMontage, FName("Default"));
-		//}
+		if (PotentialInteractableActor->AddHoldCharge(this) && InteractHoldMontage)//hold interact takes the player peforming the action
+		{
+			Multicast_PlayMontage(InteractHoldMontage, FName("Default"));
+		}
 	}
 	
 }
@@ -516,3 +552,4 @@ void APlayerCharacter::Multicast_PlayMontage_Implementation(UAnimMontage* Montag
 	
 }
 //======
+
