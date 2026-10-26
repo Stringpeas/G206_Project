@@ -81,6 +81,13 @@ void ABaseCharacter::ApplyMovementChanges()
 		
 	}
 	
+	if (GetLifeState() == ELifeState::Downed) {
+		
+		NewSpeed = NewSpeed / DownedSpeedDivider;
+		NewRotationRate = NewRotationRate * (1.f / BusyRotationDivider);
+
+	}
+	
 	GetCharacterMovement()->MaxWalkSpeed = NewSpeed;
 	GetCharacterMovement()->RotationRate = NewRotationRate;
 	

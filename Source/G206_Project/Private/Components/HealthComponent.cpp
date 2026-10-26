@@ -3,6 +3,7 @@
 #include "Components/HealthComponent.h"
 #include "Engine/Engine.h"
 #include "Net/UnrealNetwork.h"
+#include "TimerManager.h"
 
 
 // Sets default values for this component's properties
@@ -89,11 +90,19 @@ void UHealthComponent::UpdateLifeState()
 {
 	
 	if (GetOwner()->HasAuthority() == false) { return; } //clients cannot use this function
-
+	
+	if (LifeState == ELifeState::Dead) { return; } //dying is final. no changing lifestate once you're dead
+	
+	
 	ELifeState NewLifeState;
-
 	if (Health <= 0.f){
-		NewLifeState = ELifeState::Downed;
+		if (DeathTimerWentOff)
+		{
+			NewLifeState = ELifeState::Dead;
+		}else
+		{
+			NewLifeState = ELifeState::Downed;
+		}
 	}
 	else if (Health < MaxHealth * 0.5f) {
 		NewLifeState = ELifeState::Injured;
@@ -102,11 +111,17 @@ void UHealthComponent::UpdateLifeState()
 		NewLifeState = ELifeState::Healthy;
 	}
 	
-	if (NewLifeState == LifeState)
-	{
-		return; //dont call the delegate
-	}
 	
+	if (NewLifeState == LifeState) { return; } // nothing changed dont call the delegate }
+	
+	
+	if (NewLifeState == ELifeState::Downed)
+	{
+		StartDeathTimer();
+	}else
+	{
+		ClearDeathTimer();
+	}
 	//update life state
 	//might change but for now, if you're below 50% health, you're injured
 	//above 50% youre healthy, and at 0, you're downed
@@ -143,3 +158,30 @@ void UHealthComponent::OnRep_LifeState()
 
 }
 //======
+
+//===DEATH TIMER STUFF===
+void UHealthComponent::StartDeathTimer()
+{
+	GetWorld()->GetTimerManager().SetTimer(DeathTimer, this, &UHealthComponent::OnDeathTimerFinished, DeathTimerCount, false);
+	
+	if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange,
+GetOwner()->GetName() + "'s death timer STARTED");
+}
+
+void UHealthComponent::ClearDeathTimer()
+{
+	GetWorld()->GetTimerManager().ClearTimer(DeathTimer);
+	
+	if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
+GetOwner()->GetName() + "'s death timer has been cleared");
+}
+
+void UHealthComponent::OnDeathTimerFinished()
+{
+	DeathTimerWentOff = true;
+	UpdateLifeState();
+	
+	if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red,
+GetOwner()->GetName() + "'s death timer has finished... they are now dead");
+}
+//====

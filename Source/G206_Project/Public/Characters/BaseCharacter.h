@@ -15,14 +15,18 @@ class G206_PROJECT_API ABaseCharacter : public ACharacter
 	GENERATED_BODY()
 
 private:
-
+	//i worry that i lost the vision of base character.h
+	//for now i will abuse them and treat them as just an extension to player character
 	float DefaultSpeed = 0.0f;
 	FRotator DefaultRotationRate = FRotator::ZeroRotator;
 	
+	//===SPEED ITEM BUFFS===
 	float DefaultSpeedMultiplier = 1.0f;
 	FTimerHandle SpeedMultiplierTimer;
-	
 	void EndSpeedBuff();
+	//======
+	
+	
 	
 protected:
 	
@@ -39,6 +43,9 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category = Movement)
 	float BusySpeedDivider = 1.25f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Movement)
+	float DownedSpeedDivider = 2.25f;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Movement)
 	float BusyRotationDivider = 2.25f;

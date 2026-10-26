@@ -88,7 +88,7 @@ void ARangedWeapon::PerformLineTrace(FVector& StartingPos, FVector& EndingPos)
 	
 	//TODO figure out how to make it so that they dont get hit through walls? check if i can trace along two channels
 	
-	bool bHit = GetWorld()->SweepSingleByChannel(Hit, StartingPos, EndingPos, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(TraceSphereRadius), Params); //game trace channel 2 = MeleeAble
+	bool bHit = GetWorld()->SweepSingleByChannel(Hit, StartingPos, EndingPos, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(TraceSphereRadius), Params);
 
 	DrawDebugLine(GetWorld(), StartingPos, EndingPos, bHit ? FColor::Red : FColor::Green, false, 1.f);
 	

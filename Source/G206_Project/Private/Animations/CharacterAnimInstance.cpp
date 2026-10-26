@@ -38,7 +38,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	
 	//UPPER BODY WEIGHT FOR ANIMATIONS - SPLIT THE BODY IN HALF
 	float TargetUpperBodyWeight = 0.0f;
-	if ( HoldType != EHoldType::Default && LifeState != ELifeState::Downed)
+	if ( HoldType != EHoldType::Default && LifeState != ELifeState::Downed && LifeState != ELifeState::Dead)
 	{
 		TargetUpperBodyWeight = 1.0f;
 	}else
@@ -48,11 +48,14 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	UpperBodyWeight = FMath::FInterpTo(UpperBodyWeight, TargetUpperBodyWeight, DeltaSeconds, 5.0f);
 	
 	//ARM ROTATIONS
-	//TODO maybe add a death check here?
 	float TargetArmRotation = 0;
-	TargetArmRotation = OwningCharacter->GetBaseAimRotation().Pitch;
-	TargetArmRotation = FRotator::NormalizeAxis(TargetArmRotation);
-	
+
+	if (LifeState != ELifeState::Downed && LifeState != ELifeState::Dead)
+	{
+		TargetArmRotation = OwningCharacter->GetBaseAimRotation().Pitch;
+		TargetArmRotation = FRotator::NormalizeAxis(TargetArmRotation);
+	}
+		
 	if (HoldType != EHoldType::Ranged)
 	{
 		TargetArmRotation = FMath::Clamp(TargetArmRotation, -15.f, 35.f);

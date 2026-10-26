@@ -28,6 +28,17 @@ private:
 	ELifeState LifeState = ELifeState::Healthy;
 	
 	void UpdateLifeState();
+	
+	//===DEATH TIMJER STUFF===
+	//player only, enemies will just instantly die and skip the downed life state
+	UPROPERTY(EditAnywhere, Category = Health)
+	float DeathTimerCount = 15.f;
+	FTimerHandle DeathTimer;
+	bool DeathTimerWentOff = false;
+	void StartDeathTimer();
+	void ClearDeathTimer();
+	void OnDeathTimerFinished();
+
 
 public:	
 	

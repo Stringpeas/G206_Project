@@ -125,6 +125,13 @@ void APlayerCharacter::HandleHoldCompleted(AActor* Interactor)
 	
 }
 
+void APlayerCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
+{
+	Super::HandleLifeStateChanged(NewLifeState);
+	InteractableComponent->SetActive(NewLifeState == ELifeState::Downed);
+	UpdateRotationMode();
+}
+
 void APlayerCharacter::NotifyControllerChanged()
 {
 	//was on begin play before... but guidelines saying to put it here instead
@@ -164,7 +171,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 //===INPUT===
 void APlayerCharacter::Input_Move(const FInputActionValue& val)
 {
-	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) {return;}
+	if (GetLifeState() == ELifeState::Dead) {return;}
 
 	const FVector2D MoveAxisVal = val.Get<FVector2D>();
 
@@ -194,7 +201,7 @@ void APlayerCharacter::Input_Jump()
 void APlayerCharacter::Input_Interact()
 {
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "Interact pressed");} 
-	if (GetLifeState() == ELifeState::Dead) { return; }
+	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed) { return; }
 	if(InteractWithActorInView()) {return;}
 	//if there's nothing to pick up, either
 	//do nothing, stow, or equip
@@ -254,7 +261,8 @@ void APlayerCharacter::DropOffHandItem()
 
 void APlayerCharacter::UpdateRotationMode()
 {
-	bool shouldFaceCamera = GetHoldType() == EHoldType::Ranged;
+	//if im holding a gun AND im not currently downed/dead -> Third person style shooter character movement
+	bool shouldFaceCamera = GetHoldType() == EHoldType::Ranged && GetLifeState() != ELifeState::Downed && GetLifeState() != ELifeState::Dead;
 	
 	if (shouldFaceCamera)
 	{
@@ -297,11 +305,6 @@ void APlayerCharacter::PickUpItem(AItem* Item)
 	Item->Equip(GetMesh());
 }
 
-void APlayerCharacter::OnRep_MainHandItem()
-{
-	UpdateRotationMode();
-}
-
 EHoldType APlayerCharacter::GetHoldType() const
 {
 	if (!IsValid(MainHandItem))
@@ -309,12 +312,6 @@ EHoldType APlayerCharacter::GetHoldType() const
 		return EHoldType::Default;
 	}
 	return MainHandItem->GetHoldType();
-}
-
-void APlayerCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
-{
-	Super::HandleLifeStateChanged(NewLifeState);
-	InteractableComponent->SetActive(NewLifeState == ELifeState::Downed);
 }
 
 void APlayerCharacter::StowOrEquipItem()
@@ -405,6 +402,12 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, OffHandItem);
 
 }
+
+void APlayerCharacter::OnRep_MainHandItem()
+{
+	UpdateRotationMode();
+}
+
 
 
 void APlayerCharacter::Server_PickUpItem_Implementation(AItem* Item)
@@ -515,8 +518,8 @@ void APlayerCharacter::Server_UseItem_Implementation()
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, "no use anim montage for main hand item");} 
 	}
 	
-	//WE HAVE TO CHECK IF ITS VALID ONCE MORE BECAUSE IF IT WAS CONSUMED WE GOTTA CLEAR THE ITEM POINTER
-	if (!IsValid(MainHandItem))
+	//WE HAVE TO CHECK IF ITS VALID ONCE MORE BECAUSE IF IT WAS CONSUMED OR THROWN WE GOTTA CLEAR THE ITEM POINTER
+	if (!IsValid(MainHandItem) || MainHandItem->GetOwner() != this)
 	{
 		MainHandItem = nullptr;
 		UpdateRotationMode();

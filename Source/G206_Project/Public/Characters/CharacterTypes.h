@@ -19,7 +19,8 @@ UENUM(BlueprintType)
 enum class EHoldType : uint8 {
 	Default,
 	Melee,
-	Ranged
+	Ranged,
+	Throwable
 };
 
 UENUM(BlueprintType)

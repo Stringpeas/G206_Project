@@ -88,6 +88,7 @@ public:
 	FORCEINLINE UAnimMontage* GetUseMontage() const { return UseMontage; }
 	FORCEINLINE EHoldType GetHoldType() const { return HoldType; }
 	FORCEINLINE UStaticMeshComponent* GetMesh() const { return ItemMesh; }
+	FORCEINLINE UBoxComponent* GetCollisionBox() const { return CollisionBox; }
 
 	//======
 };
