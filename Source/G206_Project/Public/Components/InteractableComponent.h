@@ -10,7 +10,7 @@ class UMaterialInterface;
 
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHoldCompleted, AActor*, Interactor);
-
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHoldCharged, AActor*, Interactor);
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class G206_PROJECT_API UInteractableComponent : public UActorComponent
@@ -40,6 +40,9 @@ public:
 	
 	UPROPERTY(BlueprintAssignable, Category = Interact)
 	FOnHoldCompleted OnHoldCompleted;
+	
+	UPROPERTY(BlueprintAssignable, Category = Interact)
+	FOnHoldCharged OnHoldCharged;
 	
 	FORCEINLINE int GetCurrentHoldCharge() const { return CurrentHoldCharge; }
 	FORCEINLINE int GetMaxHoldCharge() const { return MaxHoldCharge; }

@@ -21,7 +21,9 @@ private:
 	FRotator DefaultRotationRate = FRotator::ZeroRotator;
 	
 	//===SPEED ITEM BUFFS===
+	UPROPERTY(ReplicatedUsing = OnRep_DefaultSpeedMultiplier)
 	float DefaultSpeedMultiplier = 1.0f;
+	
 	FTimerHandle SpeedMultiplierTimer;
 	void EndSpeedBuff();
 	//======
@@ -74,4 +76,10 @@ public:
 	//===MATERIALS===
 	UFUNCTION()
 	virtual void HandleLifeStateChanged(ELifeState NewLifeState);
+	
+	//===REPLICATING SPEED BUFF
+	UFUNCTION()
+	void OnRep_DefaultSpeedMultiplier();
+	
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

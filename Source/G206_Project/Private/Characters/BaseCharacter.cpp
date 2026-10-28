@@ -5,6 +5,7 @@
 #include "Components/HealthComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
+#include "Net/UnrealNetwork.h"
 
 // Sets default values
 ABaseCharacter::ABaseCharacter()
@@ -25,6 +26,14 @@ void ABaseCharacter::BeginPlay()
 	HandleLifeStateChanged(GetLifeState());
 	
 }
+
+void ABaseCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ThisClass, DefaultSpeedMultiplier);
+}
+
+
 
 void ABaseCharacter::Tick(float DeltaTime)
 {
@@ -50,6 +59,12 @@ void ABaseCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
 	}
 	ApplyMovementChanges();
 }
+
+void ABaseCharacter::OnRep_DefaultSpeedMultiplier()
+{
+	ApplyMovementChanges();
+}
+
 
 
 void ABaseCharacter::SetActionState(EActionState NewState)
@@ -95,6 +110,9 @@ void ABaseCharacter::ApplyMovementChanges()
 
 bool ABaseCharacter::ApplySpeedBuff(float Multiplier, float Duration)
 {
+	if (!HasAuthority()) { return false; }
+	if (Duration <= 0.f) { return false; }
+	
 	DefaultSpeedMultiplier = Multiplier;
 	
 	ApplyMovementChanges();

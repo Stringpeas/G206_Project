@@ -19,6 +19,7 @@ bool UInteractableComponent::AddHoldCharge(AActor* Interactor)
 	if (!IsActive() || MaxHoldCharge == 0) { return false; }
 	
 	CurrentHoldCharge++;
+	OnHoldCharged.Broadcast(Interactor);
 	
 	if (CurrentHoldCharge < MaxHoldCharge)
 	{

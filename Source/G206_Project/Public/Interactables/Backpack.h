@@ -28,14 +28,23 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UInteractableComponent> InteractableComponent;
 	
-	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_Opened, Category = Backpack)
-	bool bOpened = false;
-	
 	UPROPERTY(EditDefaultsOnly, Category = Backpack)
 	TObjectPtr<UStaticMesh> OpenedMesh; //swap to this mesh when 
 	
 	UPROPERTY(EditDefaultsOnly, Category = Backpack)
 	TArray<TSubclassOf<AItem>> AvailableItems;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Backpack)
+	float MinImpulsePower = 500; //swap to this mesh when 
+	
+	UPROPERTY(EditDefaultsOnly, Category = Backpack)
+	float MaxImpulsePower = 1000;
+	
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_CurrentCharge, Category = Backpack)
+	int CurrentCharge = 0;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Backpack)
+	int MaxCharge = 2;
 	
 protected:
 	
@@ -43,17 +52,23 @@ protected:
 	virtual void BeginPlay() override;
 	
 	void OpenBackpack();
+	void JiggleBackpack();
+	void ApplyEmptyLook();
 	
 	UFUNCTION()
 	void HandleHoldCompleted(AActor* Interactor);
 	
 	UFUNCTION()
-	void OnRep_Opened();
+	void HandleHoldCharged(AActor* Interactor);
+	
+	UFUNCTION()
+	void OnRep_CurrentCharge();
 
 public:	
 	// Sets default values for this actor's properties
 	ABackpack();
 	
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
 };
 
