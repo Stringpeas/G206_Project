@@ -1,7 +1,9 @@
 // G206 PROJECT: Aether Albert | Colin Wuthmann | Miguel Domingues
-#include "Items/Weapons/ThrowableWeapon.h"
 
+#include "Items/Weapons/ThrowableWeapon.h"
 #include "Components/BoxComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 
 
@@ -81,8 +83,22 @@ bool AThrowableWeapon::GetThrowDirection(FVector& OutThrowVector)
 	}
 }
 
+void AThrowableWeapon::Multicast_PlayHitEffect_Implementation(FVector_NetQuantize Location)
+{
+	if (!IsValid(HitEffect)) { return; }
+	
+	UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), HitEffect, Location);
+	
+}
+
+
 void AThrowableWeapon::OnThrownHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 	DealDamageTo(OtherActor);
-	Destroy();
+	Multicast_PlayHitEffect(Hit.ImpactPoint);
+
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+	SetLifeSpan(0.2f);
 }
+

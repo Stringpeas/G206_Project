@@ -11,6 +11,7 @@
  */
 
 class UProjectileMovementComponent;
+class UNiagaraSystem;
 
 UCLASS()
 class G206_PROJECT_API AThrowableWeapon : public AWeapon
@@ -27,7 +28,9 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = Throwable)
 	float ThrowTilt = 0.2f;
-	
+
+	UPROPERTY(EditDefaultsOnly, Category = Throwable)
+	TObjectPtr<UNiagaraSystem> HitEffect;
 	
 public:
 	
@@ -39,5 +42,7 @@ public:
 	
 	UFUNCTION()
 	void OnThrownHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
-
+	
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayHitEffect(FVector_NetQuantize Location);
 };

@@ -8,6 +8,7 @@
 #include "BaseCharacter.generated.h"
 
 class UHealthComponent;
+class UNiagaraSystem;
 
 UCLASS()
 class G206_PROJECT_API ABaseCharacter : public ACharacter
@@ -34,6 +35,9 @@ protected:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Components)
 	TObjectPtr<UHealthComponent> HealthComponent;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Effects)
+	TObjectPtr<UNiagaraSystem> TakeDamageEffect;
 	
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -76,6 +80,9 @@ public:
 	//===MATERIALS===
 	UFUNCTION()
 	virtual void HandleLifeStateChanged(ELifeState NewLifeState);
+	
+	UFUNCTION()
+	void HandleHealthChanged(UHealthComponent* HealthComp, float OldValue, float NewValue);
 	
 	//===REPLICATING SPEED BUFF
 	UFUNCTION()

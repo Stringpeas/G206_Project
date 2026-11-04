@@ -6,13 +6,15 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 // Sets default values
 ABaseCharacter::ABaseCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>("HC");
-
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 }
 
 void ABaseCharacter::BeginPlay()
@@ -24,6 +26,8 @@ void ABaseCharacter::BeginPlay()
 	
 	HealthComponent->OnLifeStateChanged.AddDynamic(this, &ABaseCharacter::HandleLifeStateChanged);
 	HandleLifeStateChanged(GetLifeState());
+	
+	HealthComponent->OnHealthChanged.AddDynamic(this, &ABaseCharacter::HandleHealthChanged);
 	
 }
 
@@ -58,6 +62,14 @@ void ABaseCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
 		GetMesh()->SetScalarParameterValueOnMaterials("Bloody", 1.f);
 	}
 	ApplyMovementChanges();
+}
+
+void ABaseCharacter::HandleHealthChanged(UHealthComponent* HealthComp, float OldValue, float NewValue)
+{
+	if (NewValue >= OldValue) { return; } //healed or revived, no blood
+	if (!IsValid(TakeDamageEffect)) { return; }
+
+	UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), TakeDamageEffect, GetActorLocation());
 }
 
 void ABaseCharacter::OnRep_DefaultSpeedMultiplier()
@@ -114,6 +126,7 @@ bool ABaseCharacter::ApplySpeedBuff(float Multiplier, float Duration)
 	if (Duration <= 0.f) { return false; }
 	
 	DefaultSpeedMultiplier = Multiplier;
+	
 	
 	ApplyMovementChanges();
 	
