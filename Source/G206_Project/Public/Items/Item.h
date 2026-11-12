@@ -12,6 +12,7 @@ class UStaticMeshComponent;
 class UBoxComponent;
 class USceneComponent;
 class UAnimMontage;
+class UPointLightComponent;
 
 UENUM(BlueprintType)
 enum class EItemState : uint8{
@@ -35,6 +36,9 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, Category = Components)
 	TObjectPtr<UInteractableComponent> InteractableComponent;
+	
+	UPROPERTY(VisibleAnywhere, Category = Components)
+	TObjectPtr<UPointLightComponent> ItemLight;
 	
 	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_ItemState, Category = Item)
 	EItemState ItemState = EItemState::CurrentlyOnFloor;

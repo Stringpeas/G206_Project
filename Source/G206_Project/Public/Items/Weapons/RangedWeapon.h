@@ -43,7 +43,7 @@ public:
 	
 	bool RestoreAmmo(int Amount);
 	
-	bool GetAimVector(FVector& OutAimVector);
+	bool GetAimVector(FVector& OutStart, FVector& OutAimVector);
 	void PerformLineTrace(FVector& StartingPos, FVector& EndingPos); //... its still a sphere sweep... the bullet is a lil thickah
 	
 };

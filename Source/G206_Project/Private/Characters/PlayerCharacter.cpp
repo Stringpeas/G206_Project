@@ -57,6 +57,11 @@ void APlayerCharacter::Tick(float DeltaTime)
 	}
 }
 
+void APlayerCharacter::Server_PickRoom_Implementation(int32 Index)
+{
+	OnRoomPicked.Broadcast(Index); //the grid listening
+}
+
 void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
@@ -401,6 +406,11 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, MainHandItem);
 	DOREPLIFETIME(ThisClass, OffHandItem);
 
+}
+
+void APlayerCharacter::Client_ShowRoomChoices_Implementation(const TArray<TSubclassOf<ARoom>>& Choices)
+{
+	ShowRoomChoicesUI(Choices);
 }
 
 void APlayerCharacter::OnRep_MainHandItem()

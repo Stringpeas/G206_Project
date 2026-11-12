@@ -6,6 +6,8 @@
 #include "Forest/Door.h"
 #include "Engine/Engine.h"
 
+#include "Characters/PlayerCharacter.h"
+
 
 // Sets default values
 AForestGrid::AForestGrid()
@@ -39,7 +41,7 @@ void AForestGrid::BeginPlay()
     PlaceDoors(StartRoom);
 }
 
-void AForestGrid::OpenRoom(int r, int c)
+void AForestGrid::OpenRoom(int r, int c, int index)
 {
     if (!HasAuthority()) { return; }
     if (!IsInsideGrid(r, c))
@@ -61,9 +63,7 @@ void AForestGrid::OpenRoom(int r, int c)
     //========================
     
     //random room for now
-    int i = FMath::RandRange(0, RoomArray.Num() - 1);
-
-    ARoom* NewRoom = GetWorld()->SpawnActor<ARoom>(RoomArray[i], GetCellWorldLocation(r, c), FRotator::ZeroRotator);
+	ARoom* NewRoom = GetWorld()->SpawnActor<ARoom>(PickChoices[index], GetCellWorldLocation(r, c), FRotator::ZeroRotator);
     
     if (!IsValid(NewRoom))
     {
@@ -122,7 +122,16 @@ void AForestGrid::PlaceDoorUp(ARoom* room)
 	int UpRow = RoomRow + 1;
 	int UpCol = RoomCol;
 	
-	if (!IsInsideGrid(UpRow, UpCol)) { return; }
+	if (!IsInsideGrid(UpRow, UpCol))
+	{
+		//edge of the map... if we have a hole on this side, plug it
+		if (room->bDoorUp)
+		{
+			SpawnLocation = FVector(RoomSize / 2, 0.f, 0.f);
+			GetWorld()->SpawnActor<AActor>(DoorBlockerClass, SpawnLocation + RoomLocation, SpawnRotation);
+		}
+		return;
+	}
 	
 	if (!CellIsOccupied(UpRow, UpCol))
 	{
@@ -164,7 +173,16 @@ void AForestGrid::PlaceDoorDown(ARoom* room)
 	int NewRow = RoomRow - 1;
 	int NewCol = RoomCol;
 	
-	if (!IsInsideGrid(NewRow, NewCol)) { return; }
+	if (!IsInsideGrid(NewRow, NewCol))
+	{
+		//edge of the map... if we have a hole on this side, plug it
+		if (room->bDoorDown)
+		{
+			SpawnLocation = FVector(-RoomSize / 2, 0.f, 0.f);
+			GetWorld()->SpawnActor<AActor>(DoorBlockerClass, SpawnLocation + RoomLocation, SpawnRotation);
+		}
+		return;
+	}
 	
 	if (!CellIsOccupied(NewRow, NewCol))
 	{
@@ -193,7 +211,6 @@ void AForestGrid::PlaceDoorDown(ARoom* room)
 		
 	}
 }
-
 void AForestGrid::PlaceDoorLeft(ARoom* room)
 {
 	FVector RoomLocation = room->GetActorLocation();
@@ -206,7 +223,16 @@ void AForestGrid::PlaceDoorLeft(ARoom* room)
 	int NewRow = RoomRow;
 	int NewCol = RoomCol - 1;
 	
-	if (!IsInsideGrid(NewRow, NewCol)) { return; }
+	if (!IsInsideGrid(NewRow, NewCol))
+	{
+		//edge of the map... if we have a hole on this side, plug it
+		if (room->bDoorLeft)
+		{
+			SpawnLocation = FVector(0, -RoomSize / 2, 0.f);
+			GetWorld()->SpawnActor<AActor>(DoorBlockerClass, SpawnLocation + RoomLocation, SpawnRotation);
+		}
+		return;
+	}
 	
 	if (!CellIsOccupied(NewRow, NewCol))
 	{
@@ -234,8 +260,8 @@ void AForestGrid::PlaceDoorLeft(ARoom* room)
 		}
 		
 	}
+	
 }
-
 void AForestGrid::PlaceDoorRight(ARoom* room)
 {
 	FVector RoomLocation = room->GetActorLocation();
@@ -248,7 +274,16 @@ void AForestGrid::PlaceDoorRight(ARoom* room)
 	int NewRow = RoomRow;
 	int NewCol = RoomCol + 1;
 	
-	if (!IsInsideGrid(NewRow, NewCol)) { return; }
+	if (!IsInsideGrid(NewRow, NewCol))
+	{
+		//edge of the map... if we have a hole on this side, plug it
+		if (room->bDoorRight)
+		{
+			SpawnLocation = FVector(0, RoomSize / 2, 0.f);
+			GetWorld()->SpawnActor<AActor>(DoorBlockerClass, SpawnLocation + RoomLocation, SpawnRotation);
+		}
+		return;
+	}
 	
 	if (!CellIsOccupied(NewRow, NewCol))
 	{
@@ -286,6 +321,12 @@ bool AForestGrid::SpawnDoor(FVector SpawnLocation, int DoorRow, int DoorCol, EDo
 		return false;
 	}
 	
+	if (RoomArray.Num() <= 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 10.f, FColor::Orange, "room array empty");}
+		return false;
+	}
+	
 	FRotator SpawnRotation(0.0f, 0.0f, 0.0f);
 	ADoor* SpawnedDoor = GetWorld()->SpawnActor<ADoor>(DoorClass, SpawnLocation, SpawnRotation);
     
@@ -298,11 +339,32 @@ bool AForestGrid::SpawnDoor(FVector SpawnLocation, int DoorRow, int DoorCol, EDo
 	SpawnedDoor->SetRow(DoorRow);
 	SpawnedDoor->SetCol(DoorCol);
 	SpawnedDoor->SetDir(DoorDir);
+	
+
+	TArray<TSubclassOf<ARoom>> Choices;
+
+	EDoorDir OppositeDir = GetOppositeDir(DoorDir);
+	
+	//TODO FIX ... THIS IS KINDA BAD... IT ONLY WORKS IF WE HAVE 3 ROOMS WITH 4 DOORS 
+	while (Choices.Num() < 3)
+	{
+		TSubclassOf<ARoom> RandomRoom = RoomArray[FMath::RandRange(0, RoomArray.Num() - 1)]; //tsubclassof = one of our room BPs
+		
+		if (RandomRoom.GetDefaultObject()->HasDoor(OppositeDir))
+		{
+			Choices.AddUnique(RandomRoom); //does nothing if its already in the list
+		}
+		
+	}
+	
+
+	SpawnedDoor->SetRoomChoices(Choices);
 	SpawnedDoor->OnDoorHeld.AddDynamic(this, &AForestGrid::HandleDoorHeld);
-	
+
 	CurrentSpawnedDoors.Add(SpawnedDoor); //keep track of every door we spawn
-	
+
 	return true;
+	
 }
 
 void AForestGrid::RemoveDoor(int DoorRow, int DoorCol, EDoorDir DoorDir)
@@ -321,9 +383,40 @@ void AForestGrid::RemoveDoor(int DoorRow, int DoorCol, EDoorDir DoorDir)
 	}
 }
 
-
-void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir)
+EDoorDir AForestGrid::GetOppositeDir(EDoorDir Dir)
 {
+	switch (Dir)
+	{
+		
+	case EDoorDir::Up:
+		return EDoorDir::Down;
+
+	case EDoorDir::Down:
+		return EDoorDir::Up;
+
+	case EDoorDir::Left:
+		return EDoorDir::Right;
+
+	case EDoorDir::Right:
+		return EDoorDir::Left;
+
+	default:
+		return EDoorDir::Down;
+		
+		
+	}
+	
+}
+
+
+void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interactor, const TArray<TSubclassOf<ARoom>>& Choices)
+{
+	if (RoomArray.Num() <= 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "nothing inside the room array");}
+		return;
+	}
+	
 	int tempRow = r; //the row of the room that this door that was just held is inside
 	int tempCol = c;
 	
@@ -345,9 +438,44 @@ void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir)
 		tempCol++;
 		break;
 	}
-    
-	OpenRoom(tempRow, tempCol);
+    //
+	APlayerCharacter* Player = Cast<APlayerCharacter>(Interactor);
+
+	if (!IsValid(Player)){ return; }
+
+	if (IsValid(PickingPlayer))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "someone is already picking a room");}
+		return;
+	}
+
+	PickingPlayer = Player;
+	PickRow = tempRow;
+	PickCol = tempCol;
+	PickChoices = Choices;
+
+	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, FString::Printf(TEXT("showing choices for cell %d, %d"), tempRow, tempCol));}
+
+	Player->OnRoomPicked.AddUniqueDynamic(this, &AForestGrid::HandleRoomPicked);
+	Player->Client_ShowRoomChoices(Choices);
 	
+}
+
+void AForestGrid::HandleRoomPicked(int index)
+{
+	if (!IsValid(PickingPlayer)) { return; }
+
+	PickingPlayer = nullptr; //someone else can pick now
+	
+	if (index == -1) { return; } //player wants to exit selection
+	
+	if (!PickChoices.IsValidIndex(index))
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "bad card index");}
+		return;
+	}
+
+	OpenRoom(PickRow, PickCol, index);
 }
 
 bool AForestGrid::IsInsideGrid(int r, int c)

@@ -18,6 +18,10 @@ class UInteractableComponent;
 
 class UAnimMontage;
 
+class ARoom;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRoomPicked, int32, Index);
+
 UCLASS()
 class G206_PROJECT_API APlayerCharacter : public ABaseCharacter
 {
@@ -102,6 +106,18 @@ public:
 	
 	//===REPLICATION
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	
+	UFUNCTION(Client, Reliable)
+	void Client_ShowRoomChoices(const TArray<TSubclassOf<ARoom>>& Choices);
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void ShowRoomChoicesUI(const TArray<TSubclassOf<ARoom>>& Choices);
+	
+	UFUNCTION(Server, Reliable, BlueprintCallable)
+	void Server_PickRoom(int32 Index);
+
+	UPROPERTY(BlueprintAssignable)
+	FOnRoomPicked OnRoomPicked;
 	//===
 	
 	

@@ -10,8 +10,9 @@
 class UStaticMeshComponent;
 class UBoxComponent;
 class UInteractableComponent;
+class ARoom;
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnDoorHeld, int32, Row, int32, Col, EDoorDir, Dir);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FOnDoorHeld, int32, Row, int32, Col, EDoorDir, Dir, AActor*, Interactor, const TArray<TSubclassOf<ARoom>>&, Choices);
 
 UCLASS()
 class G206_PROJECT_API ADoor : public AActor
@@ -36,6 +37,10 @@ private:
 	int DoorRow = 0;
 	int DoorCol = 0;
     
+	UPROPERTY(VisibleAnywhere)
+	TArray<TSubclassOf<ARoom>> RoomChoices;
+    
+	
 	UFUNCTION()
 	void HandleHoldCompleted(AActor* Interactor);
     
@@ -57,5 +62,7 @@ public:
 	int GetCol() { return DoorCol; }
 	int GetRow() { return DoorRow; }
 	EDoorDir GetDir() { return Dir; }
+	
+	void SetRoomChoices(const TArray<TSubclassOf<ARoom>>& Choices) { RoomChoices = Choices; }
 	
 };

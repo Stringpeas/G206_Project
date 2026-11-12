@@ -3,7 +3,7 @@
 
 #include "Forest/Room.h"
 #include "Components/ChildActorComponent.h"
-
+#include "NiagaraComponent.h"
 #include "Engine/Engine.h"
 
 // Sets default values
@@ -18,8 +18,18 @@ ARoom::ARoom()
     PackedLevelActor = CreateDefaultSubobject<UChildActorComponent>("PLA");
     PackedLevelActor->SetupAttachment(GetRootComponent());
     
+    RoomParticles = CreateDefaultSubobject<UNiagaraComponent>("RP");
+    RoomParticles->SetupAttachment(GetRootComponent());
+   
     bReplicates = true;
     //bAlwaysRelevant = true; our map is too small i dont think we need, but if rooms ever start disappearin... she might be the culprit
+    
+}
+
+// Called when the game starts or when spawned
+void ARoom::BeginPlay()
+{
+   Super::BeginPlay();
     
 }
 
@@ -31,11 +41,27 @@ bool ARoom::SetUpRoom(int Row, int Col)
    return true;
 }
 
-// Called when the game starts or when spawned
-void ARoom::BeginPlay()
+
+
+bool ARoom::HasDoor(EDoorDir Dir)
 {
-    Super::BeginPlay();
-    
+   switch (Dir)
+   {
+   case EDoorDir::Up:
+      return bDoorUp;
+      
+   case EDoorDir::Down:
+      return bDoorDown;
+      
+   case EDoorDir::Left:
+      return bDoorLeft;
+      
+   case EDoorDir::Right:
+      return bDoorRight;
+      
+   default:
+      return false;
+   }
 }
 
 /*bool ARoom::SetUpRoom()

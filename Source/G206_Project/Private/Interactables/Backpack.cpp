@@ -75,10 +75,11 @@ void ABackpack::OpenBackpack()
 	
 	AItem* SpawnedItem = GetWorld()->SpawnActor<AItem>(RandomItem, GetActorLocation() + FVector(0,0,50), GetActorRotation());
 	
+	if (!IsValid(SpawnedItem)) { return; }
+	
 	float ImpulsePower = FMath::RandRange(MinImpulsePower, MaxImpulsePower);
 	const FVector PopDirection = FMath::VRandCone(FVector::UpVector, FMath::DegreesToRadians(20.f));
-	SpawnedItem->GetCollisionBox()->AddImpulse(ImpulsePower * PopDirection);
-	
+	SpawnedItem->GetCollisionBox()->AddImpulse(ImpulsePower * PopDirection, NAME_None, true);	//ignore mass
 	
 	CurrentCharge++;
 	

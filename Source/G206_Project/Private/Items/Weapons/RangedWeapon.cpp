@@ -26,10 +26,10 @@ bool ARangedWeapon::UseItem()
 	
 	Ammo--;
 	
-	FVector StartingPos = GetActorLocation();
+	FVector StartingPos;
 	FVector EndingPos;
 	
-	if (GetAimVector(EndingPos))
+	if (GetAimVector(StartingPos, EndingPos))
 	{
 		PerformLineTrace(StartingPos, EndingPos);
 	}
@@ -50,7 +50,7 @@ bool ARangedWeapon::RestoreAmmo(int Amount)
 	
 }
 
-bool ARangedWeapon::GetAimVector(FVector& OutAimVector)
+bool ARangedWeapon::GetAimVector(FVector& OutStart, FVector& OutAimVector)
 {
 	if (!IsValid(GetOwner())) { return false; }
 	
@@ -64,6 +64,8 @@ bool ARangedWeapon::GetAimVector(FVector& OutAimVector)
 		FRotator ViewRotation;
 		
 		Controller->GetPlayerViewPoint(ViewLocation, ViewRotation); //changed by ref
+		
+		OutStart = ViewLocation;
 		OutAimVector = ViewLocation + ViewRotation.Vector() * TraceRange;
 		
 		return true;

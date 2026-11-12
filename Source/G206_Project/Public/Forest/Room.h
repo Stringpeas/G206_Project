@@ -8,6 +8,8 @@
 #include "Room.generated.h"
 
 class UChildActorComponent;
+class UTexture2D;
+class UNiagaraComponent;
 
 UCLASS()
 class G206_PROJECT_API ARoom : public AActor
@@ -22,6 +24,9 @@ private:
     
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UChildActorComponent> PackedLevelActor;
+	
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UNiagaraComponent> RoomParticles;
 	
 	int RoomRow = 0;
 	int RoomCol = 0;
@@ -56,6 +61,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = Room)
 	bool bDoorRight = true;
 	
+	//===UI=== 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = ChoiceCard)
+	TObjectPtr<UTexture2D> CardIcon;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = ChoiceCard)
+	TObjectPtr<UTexture2D> CardDoorHelper;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = ChoiceCard)
+	FText CardName;
+	//======
+	
 	bool SetUpRoom(int Row, int Col);
     
 	void SetRow(int row_) { RoomRow = row_; };
@@ -63,4 +79,7 @@ public:
 	
 	int GetRow() { return RoomRow; };
 	int GetCol() { return RoomCol; };
+	
+	bool HasDoor(EDoorDir Dir);
+
 };

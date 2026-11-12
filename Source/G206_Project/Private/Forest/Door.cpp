@@ -44,6 +44,6 @@ void ADoor::BeginPlay()
 
 void ADoor::HandleHoldCompleted(AActor* Interactor)
 {
-	OnDoorHeld.Broadcast(DoorRow, DoorCol, Dir);
+	OnDoorHeld.Broadcast(DoorRow, DoorCol, Dir, Interactor, RoomChoices);
 }
 

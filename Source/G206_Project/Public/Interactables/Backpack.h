@@ -35,10 +35,10 @@ private:
 	TArray<TSubclassOf<AItem>> AvailableItems;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Backpack)
-	float MinImpulsePower = 500; //swap to this mesh when 
+	float MinImpulsePower = 300; //swap to this mesh when 
 	
 	UPROPERTY(EditDefaultsOnly, Category = Backpack)
-	float MaxImpulsePower = 1000;
+	float MaxImpulsePower = 600;
 	
 	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_CurrentCharge, Category = Backpack)
 	int CurrentCharge = 0;

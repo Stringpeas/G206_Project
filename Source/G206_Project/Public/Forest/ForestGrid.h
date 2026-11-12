@@ -9,6 +9,7 @@
 
 class ARoom;
 class ADoor;
+class APlayerCharacter;
 
 UCLASS()
 class G206_PROJECT_API AForestGrid : public AActor
@@ -53,6 +54,15 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = Room)
 	TSubclassOf<AActor> DoorBlockerClass; //BP_TreeBlocker
 	
+	UPROPERTY()
+	TObjectPtr<APlayerCharacter> PickingPlayer;
+	
+	UPROPERTY()
+	TArray<TSubclassOf<ARoom>> PickChoices;
+	
+	int PickRow = 0;
+	int PickCol = 0;
+	
 	int GetCellIndex(int r, int c);
 	FVector GetCellWorldLocation(int r, int c) const;
     
@@ -68,7 +78,7 @@ public:
 	// Called every frame
 	//virtual void Tick(float DeltaTime) override;
     
-	void OpenRoom(int r, int c);
+	void OpenRoom(int r, int c, int index);
 	void PlaceDoors(ARoom* room);
 	
 	void PlaceDoorUp(ARoom* room);
@@ -79,12 +89,17 @@ public:
 	bool SpawnDoor(FVector SpawnLocation, int DoorRow, int DoorCol, EDoorDir DoorDir);
 	void RemoveDoor(int DoorRow, int DoorCol, EDoorDir DoorDir);
 	
+	EDoorDir GetOppositeDir(EDoorDir Dir);
+	
 	bool IsInsideGrid(int r, int c);
 	bool CellIsOccupied(int r, int c);
 	
 	UFUNCTION()
-	void HandleDoorHeld(int32 r, int32 c, EDoorDir Dir);
-    
+	void HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interactor, const TArray<TSubclassOf<ARoom>>& Choices);
+
+	UFUNCTION()
+	void HandleRoomPicked(int index);
+	
 	ARoom* GetRoomAtIndex(int r, int c);
 	
 };

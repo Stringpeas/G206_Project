@@ -8,6 +8,7 @@
 #include "Components/InteractableComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Net/UnrealNetwork.h"
+#include "Components/PointLightComponent.h"
 
 
 AItem::AItem()
@@ -29,6 +30,16 @@ AItem::AItem()
 	ItemMesh->SetupAttachment(GetRootComponent());
 	
 	InteractableComponent = CreateDefaultSubobject<UInteractableComponent>("IC");
+	
+	ItemLight = CreateDefaultSubobject<UPointLightComponent>("IL");
+	ItemLight->SetupAttachment(ItemMesh);
+	ItemLight->SetMobility(EComponentMobility::Movable);
+	ItemLight->SetCastShadows(false);
+	ItemLight->SetAttenuationRadius(250.f);
+	ItemLight->SetIntensity(500.f);
+	
+	CollisionBox->SetCanEverAffectNavigation(false);
+	ItemMesh->SetCanEverAffectNavigation(false);
 	
 	bReplicates = true;
 	SetReplicatingMovement(true);
@@ -108,11 +119,13 @@ void AItem::SetItemWorldPhysics(bool bEnabled)
 	{
 		CollisionBox->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		CollisionBox->SetSimulatePhysics(true);
+		ItemLight->SetVisibility(true);
 	}
 	else
 	{
 		CollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		CollisionBox->SetSimulatePhysics(false);
+		ItemLight->SetVisibility(false);
 	}
 	
 }
