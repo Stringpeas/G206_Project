@@ -36,6 +36,8 @@ public:
 	void ShowOutline();
 	void HideOutline();
 	
+	FString GetPromptText() const;
+	
 	virtual void Deactivate() override;
 	
 	UPROPERTY(BlueprintAssignable, Category = Interact)

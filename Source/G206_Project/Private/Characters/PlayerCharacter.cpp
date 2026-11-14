@@ -99,8 +99,15 @@ void APlayerCharacter::UpdateHover()
 		} 
 	}
 	
+	if (HoveredActor.IsStale()) //the hover has been dleted
+	{
+		HoveredActor = nullptr;
+		UpdateInteractPrompt("");
+	}
+
 	if (HitActor == HoveredActor){ return; } //hovering over the same thing
 
+	FString Prompt = "";
 	
 	if (HoveredActor.IsValid())
 	{
@@ -115,11 +122,13 @@ void APlayerCharacter::UpdateHover()
 			if (UInteractableComponent* NewHover = HitActor->FindComponentByClass<UInteractableComponent>())
         	{
         		NewHover->ShowOutline(); // new actor! make it glow
+				Prompt = NewHover->GetPromptText();
         	}
 	}
 
     
 	HoveredActor = HitActor;
+	UpdateInteractPrompt(Prompt);
 	
 }
 
@@ -408,9 +417,9 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 
 }
 
-void APlayerCharacter::Client_ShowRoomChoices_Implementation(const TArray<TSubclassOf<ARoom>>& Choices)
+void APlayerCharacter::Client_ShowRoomChoices_Implementation(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir)
 {
-	ShowRoomChoicesUI(Choices);
+	ShowRoomChoicesUI(Choices, Dir);
 }
 
 void APlayerCharacter::OnRep_MainHandItem()

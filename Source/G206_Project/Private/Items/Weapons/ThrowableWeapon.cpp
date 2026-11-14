@@ -18,7 +18,7 @@ AThrowableWeapon::AThrowableWeapon()
 
 bool AThrowableWeapon::UseItem()
 {
-	
+	//
 	FVector ThrowVector;
 	
 	if (GetThrowDirection(ThrowVector))

@@ -14,7 +14,7 @@ ABaseCharacter::ABaseCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>("HC");
-	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones; //keeps bones moving offscreen
 }
 
 void ABaseCharacter::BeginPlay()
@@ -25,7 +25,7 @@ void ABaseCharacter::BeginPlay()
 	DefaultRotationRate = GetCharacterMovement()->RotationRate;
 	
 	HealthComponent->OnLifeStateChanged.AddDynamic(this, &ABaseCharacter::HandleLifeStateChanged);
-	HandleLifeStateChanged(GetLifeState());
+	HandleLifeStateChanged(GetLifeState()); //run once for starting state
 	
 	HealthComponent->OnHealthChanged.AddDynamic(this, &ABaseCharacter::HandleHealthChanged);
 	
@@ -99,7 +99,7 @@ void ABaseCharacter::ApplyMovementChanges()
 	if (ActionState == EActionState::Busy)
 	{
 		NewSpeed = NewSpeed / BusySpeedDivider;
-		NewRotationRate = NewRotationRate * (1.f / BusyRotationDivider);
+		NewRotationRate = NewRotationRate * (1.f / BusyRotationDivider); //no divide on rotator????
 	}
 	
 	if (GetLifeState() == ELifeState::Injured) {
@@ -125,7 +125,7 @@ bool ABaseCharacter::ApplySpeedBuff(float Multiplier, float Duration)
 	if (!HasAuthority()) { return false; }
 	if (Duration <= 0.f) { return false; }
 	
-	DefaultSpeedMultiplier = Multiplier;
+	DefaultSpeedMultiplier = Multiplier; //replicates and the onrep applies it
 	
 	
 	ApplyMovementChanges();

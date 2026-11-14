@@ -36,7 +36,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	HoldType = OwningCharacter->GetHoldType();
 	ActionState = OwningCharacter->GetActionState();
 	
-	//UPPER BODY WEIGHT FOR ANIMATIONS - SPLIT THE BODY IN HALF
+	//UPPER BODY WEIGHT FOR ANIMATIONS - SPLIT THE BODY IN HALF // 0 = legs only // 1 = arms hold pose
 	float TargetUpperBodyWeight = 0.0f;
 	if ( HoldType != EHoldType::Default && LifeState != ELifeState::Downed && LifeState != ELifeState::Dead)
 	{
@@ -53,10 +53,10 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (LifeState != ELifeState::Downed && LifeState != ELifeState::Dead)
 	{
 		TargetArmRotation = OwningCharacter->GetBaseAimRotation().Pitch;
-		TargetArmRotation = FRotator::NormalizeAxis(TargetArmRotation);
+		TargetArmRotation = FRotator::NormalizeAxis(TargetArmRotation); //0 360 to  -180 180
 	}
 		
-	if (HoldType != EHoldType::Ranged)
+	if (HoldType != EHoldType::Ranged) //guns have more range of motion
 	{
 		TargetArmRotation = FMath::Clamp(TargetArmRotation, -15.f, 35.f);
 	}else {
@@ -68,7 +68,7 @@ void UCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 void UCharacterAnimInstance::AnimNotify_UseItemStart()
 {
-	if (!OwningCharacter || !MovementComponent)
+	if (!OwningCharacter || !MovementComponent) //name has to match the notify
 	{
 		return;
 		
@@ -99,7 +99,7 @@ void UCharacterAnimInstance::AnimNotify_StartSweeping()
 
 	if (AMeleeWeapon* Weapon = Cast<AMeleeWeapon>(OwningPlayer->GetMainHandItem()))
 	{
-		Weapon->StartSweeping();
+		Weapon->StartSweeping(); //server sweeps
 	}
 }
 

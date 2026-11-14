@@ -41,7 +41,7 @@ bool AConsumable::UseItem()
 	if (AmmoAmount > 0)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "CONSUMABLE AMMO");} 
-		if (ARangedWeapon* RangedWeapon = Cast<ARangedWeapon>(Player->GetOffHandItem()))
+		if (ARangedWeapon* RangedWeapon = Cast<ARangedWeapon>(Player->GetOffHandItem())) //ammo goes into the gun in the OFF hand
 		{
 			if (RangedWeapon->RestoreAmmo(AmmoAmount)) {bConsumedCharge = true;}
 		}

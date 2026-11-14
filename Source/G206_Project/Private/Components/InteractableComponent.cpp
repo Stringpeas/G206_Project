@@ -66,6 +66,17 @@ void UInteractableComponent::HideOutline()
 	}
 }
 
+FString UInteractableComponent::GetPromptText() const
+{
+
+	if (!IsActive()) { return ""; } //ret nothing
+	
+	if (MaxHoldCharge > 0) { return "Hold E"; } //things that need to be held
+	
+	return "Tap E"; //items
+
+}
+
 
 void UInteractableComponent::Deactivate()
 {

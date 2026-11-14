@@ -28,7 +28,7 @@ void AForestGrid::BeginPlay()
     
     if (!HasAuthority()) { return; } //clients should not spawn rooms
     
-    CurrentOpenedRooms.SetNum(Row * Col);
+    CurrentOpenedRooms.SetNum(Row * Col); //all cells live in a 1d array // index = row * Col + col
     
     if (!IsValid(StartRoom))
     {
@@ -36,7 +36,7 @@ void AForestGrid::BeginPlay()
        return;
     }
     
-    CurrentOpenedRooms[GetCellIndex(StartRow, StartCol)] = StartRoom;
+    CurrentOpenedRooms[GetCellIndex(StartRow, StartCol)] = StartRoom; //start room needs to be hand placed
     StartRoom->SetUpRoom(StartRow, StartCol);
     PlaceDoors(StartRoom);
 }
@@ -151,7 +151,7 @@ void AForestGrid::PlaceDoorUp(ARoom* room)
 			RemoveDoor(UpRow, UpCol, EDoorDir::Down);
 		}
 		
-		//ONLY ONE of us has a door so put a blocker
+		//exactly one of us has a door n it would open into a wall so plug it
 		if ((room->bDoorUp && !UpNeighbour->bDoorDown) || (!room->bDoorUp && UpNeighbour->bDoorDown))
 		{
 			SpawnLocation = FVector(RoomSize / 2, 0.f, 0.f);
@@ -345,7 +345,7 @@ bool AForestGrid::SpawnDoor(FVector SpawnLocation, int DoorRow, int DoorCol, EDo
 
 	EDoorDir OppositeDir = GetOppositeDir(DoorDir);
 	
-	//TODO FIX ... THIS IS KINDA BAD... IT ONLY WORKS IF WE HAVE 3 ROOMS WITH 4 DOORS 
+	//TODO FIX ... THIS IS KINDA BAD... It can easily infinite loop w bad room choices
 	while (Choices.Num() < 3)
 	{
 		TSubclassOf<ARoom> RandomRoom = RoomArray[FMath::RandRange(0, RoomArray.Num() - 1)]; //tsubclassof = one of our room BPs
@@ -417,7 +417,7 @@ void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interac
 		return;
 	}
 	
-	int tempRow = r; //the row of the room that this door that was just held is inside
+	int tempRow = r; //r,c is the room the DOOR is in... step one cell in the door's direction to get the empty cell we open
 	int tempCol = c;
 	
 	//GO FORWARD ONE IN DIRECTION OF DOOR... add specific room logic here after, for now just random
@@ -443,7 +443,7 @@ void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interac
 
 	if (!IsValid(Player)){ return; }
 
-	if (IsValid(PickingPlayer))
+	if (IsValid(PickingPlayer)) //one picker at a time
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "someone is already picking a room");}
 		return;
@@ -456,8 +456,8 @@ void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interac
 
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, FString::Printf(TEXT("showing choices for cell %d, %d"), tempRow, tempCol));}
 
-	Player->OnRoomPicked.AddUniqueDynamic(this, &AForestGrid::HandleRoomPicked);
-	Player->Client_ShowRoomChoices(Choices);
+	Player->OnRoomPicked.AddUniqueDynamic(this, &AForestGrid::HandleRoomPicked); //unique so the same player doesnt glitch it
+	Player->Client_ShowRoomChoices(Choices, Dir); //only THIS player screen shows the cards
 	
 }
 

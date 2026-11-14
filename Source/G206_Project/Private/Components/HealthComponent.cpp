@@ -115,7 +115,7 @@ void UHealthComponent::UpdateLifeState()
 	if (NewLifeState == LifeState) { return; } // nothing changed dont call the delegate }
 	
 	
-	if (NewLifeState == ELifeState::Downed)
+	if (NewLifeState == ELifeState::Downed) //downed starts bleed out timer
 	{
 		StartDeathTimer();
 	}else
@@ -178,7 +178,7 @@ GetOwner()->GetName() + "'s death timer has been cleared");
 
 void UHealthComponent::OnDeathTimerFinished()
 {
-	DeathTimerWentOff = true;
+	DeathTimerWentOff = true; 
 	UpdateLifeState();
 	
 	if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red,
