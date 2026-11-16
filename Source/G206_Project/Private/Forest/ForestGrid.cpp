@@ -7,7 +7,7 @@
 #include "Engine/Engine.h"
 
 #include "Characters/PlayerCharacter.h"
-
+#include "Game/GameStateG206.h"
 
 // Sets default values
 AForestGrid::AForestGrid()
@@ -471,11 +471,28 @@ void AForestGrid::HandleRoomPicked(int index)
 	
 	if (!PickChoices.IsValidIndex(index))
 	{
-		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "bad card index");}
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "bad card index"); }
 		return;
 	}
-
-	OpenRoom(PickRow, PickCol, index);
+	
+	AGameStateG206* GameState = GetWorld()->GetGameState<AGameStateG206>();
+	if (!GameState)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "game state does not exist"); }
+		return;	
+	}
+	
+	int RoomCost = PickChoices[index].GetDefaultObject()->DaylightCost;
+	
+	if (GameState->ChangeDaylight(-RoomCost))
+	{
+		OpenRoom(PickRow, PickCol, index);
+	}else
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "not enough daylight"); }
+	}
+	
+	
 }
 
 bool AForestGrid::IsInsideGrid(int r, int c)

@@ -28,8 +28,8 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = Consumable)
 	float SpeedDuration = 0.0f; //just for speed
 	
-	//UPROPERTY(EditDefaultsOnly, Category = Consumable)
-	//float DaylightAmount = 0.0f; //just for speed
+	UPROPERTY(EditDefaultsOnly, Category = Consumable)
+	float DaylightAmount = 0.0f; //just for speed
 	
 	UPROPERTY(EditDefaultsOnly, Category = Consumable)
 	int MaxUses = 1;

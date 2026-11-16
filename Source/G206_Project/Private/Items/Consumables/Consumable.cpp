@@ -9,7 +9,7 @@
 //upset that i have to do this but... im too lazy to redesign at this point
 #include "Characters/PlayerCharacter.h"
 #include "Items/Weapons/RangedWeapon.h"
-
+#include "Game/GameStateG206.h"
 
 void AConsumable::BeginPlay()
 {
@@ -54,7 +54,14 @@ bool AConsumable::UseItem()
 		
 	}
 	
-	//if(daylightamount > 0) //when we add daylight later on
+	if (DaylightAmount > 0)
+	{
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Cyan, "CONSUMABLE DAYLIGHT");}
+		if (AGameStateG206* GameState = GetWorld()->GetGameState<AGameStateG206>())
+		{
+			if (GameState->ChangeDaylight(DaylightAmount)) {bConsumedCharge = true;}
+		}
+	}
 	
 	if (!bConsumedCharge) { return false; } //if we didnt consume... return false... nothing happened!
 

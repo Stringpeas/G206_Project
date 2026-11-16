@@ -32,6 +32,8 @@ private:
 	int RoomCol = 0;
 	
 	//bool SpawnDoor(FVector SpawnLocation, FRotator SpawnRotation, EDoorDir Dir);
+	
+
     
 protected:
     
@@ -44,6 +46,10 @@ public:
 	// Called every frame
 	//virtual void Tick(float DeltaTime) override;
 	//bool SetUpRoom();
+	//===DAY LIGHT==
+	UPROPERTY(EditDefaultsOnly, Category = Room)
+	int DaylightCost = 1;
+
 	
 	//UP = THE RED ARROW = THE POSITIVE X DIRECTION IN UE
 	UPROPERTY(EditDefaultsOnly, Category = Room)
