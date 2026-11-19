@@ -107,20 +107,29 @@ public:
 	//===REPLICATION
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
+	//room choices ui x blueprint
 	UFUNCTION(Client, Reliable)
-	void Client_ShowRoomChoices(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir);
-	
+	void Client_ShowRoomChoicesUI(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir);
 	UFUNCTION(BlueprintImplementableEvent)
 	void ShowRoomChoicesUI(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir);
-	
-	UFUNCTION(BlueprintImplementableEvent)
-	void UpdateInteractPrompt(const FString& Prompt);
-	
 	UFUNCTION(Server, Reliable, BlueprintCallable)
 	void Server_PickRoom(int32 Index);
 
 	UPROPERTY(BlueprintAssignable)
 	FOnRoomPicked OnRoomPicked;
+	
+	//retry ui x blueprint
+	UFUNCTION(Client, Reliable)
+	void Client_ShowRetryUI();
+	UFUNCTION(BlueprintImplementableEvent)
+	void ShowRetryUI();
+	UFUNCTION(Server, Reliable, BlueprintCallable)
+	void Server_Retry();
+	
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void UpdateInteractPrompt(const FString& Prompt);
+
 	//===
 	
 	

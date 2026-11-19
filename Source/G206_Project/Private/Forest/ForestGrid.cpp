@@ -457,7 +457,7 @@ void AForestGrid::HandleDoorHeld(int32 r, int32 c, EDoorDir Dir, AActor* Interac
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, FString::Printf(TEXT("showing choices for cell %d, %d"), tempRow, tempCol));}
 
 	Player->OnRoomPicked.AddUniqueDynamic(this, &AForestGrid::HandleRoomPicked); //unique so the same player doesnt glitch it
-	Player->Client_ShowRoomChoices(Choices, Dir); //only THIS player screen shows the cards
+	Player->Client_ShowRoomChoicesUI(Choices, Dir); //only THIS player screen shows the cards
 	
 }
 

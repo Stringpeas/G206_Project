@@ -22,6 +22,8 @@
 
 #include "Net/UnrealNetwork.h"
 
+#include "Game/GameModeG206.h"
+
 APlayerCharacter::APlayerCharacter()
 {
 	
@@ -57,10 +59,6 @@ void APlayerCharacter::Tick(float DeltaTime)
 	}
 }
 
-void APlayerCharacter::Server_PickRoom_Implementation(int32 Index)
-{
-	OnRoomPicked.Broadcast(Index); //the grid listening
-}
 
 void APlayerCharacter::BeginPlay()
 {
@@ -144,6 +142,15 @@ void APlayerCharacter::HandleLifeStateChanged(ELifeState NewLifeState)
 	Super::HandleLifeStateChanged(NewLifeState);
 	InteractableComponent->SetActive(NewLifeState == ELifeState::Downed);
 	UpdateRotationMode();
+	
+	if (NewLifeState == ELifeState::Dead)
+	{
+		if (AGameModeG206* GameMode = GetWorld()->GetAuthGameMode<AGameModeG206>())
+		{
+			GameMode->CheckForReset();
+		}
+	}
+	
 }
 
 void APlayerCharacter::NotifyControllerChanged()
@@ -417,11 +424,6 @@ void APlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 
 }
 
-void APlayerCharacter::Client_ShowRoomChoices_Implementation(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir)
-{
-	ShowRoomChoicesUI(Choices, Dir);
-}
-
 void APlayerCharacter::OnRep_MainHandItem()
 {
 	UpdateRotationMode();
@@ -572,6 +574,29 @@ void APlayerCharacter::Multicast_PlayMontage_Implementation(UAnimMontage* Montag
 
 	PlayAnimMontage(Montage, 1.f, SectionName);
 	
+}
+
+//===UI===
+void APlayerCharacter::Client_ShowRoomChoicesUI_Implementation(const TArray<TSubclassOf<ARoom>>& Choices, EDoorDir Dir)
+{
+	ShowRoomChoicesUI(Choices, Dir);
+}
+
+void APlayerCharacter::Server_PickRoom_Implementation(int32 Index)
+{
+	OnRoomPicked.Broadcast(Index); //the grid listening
+}
+
+void APlayerCharacter::Client_ShowRetryUI_Implementation()
+{
+	ShowRetryUI();
+}
+void APlayerCharacter::Server_Retry_Implementation()
+{
+	if (AGameModeG206* GameMode = GetWorld()->GetAuthGameMode<AGameModeG206>())
+	{
+		GameMode->RetryRun();
+	}
 }
 //======
 
