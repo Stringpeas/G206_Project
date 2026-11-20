@@ -13,9 +13,11 @@ ARoom::ARoom()
     PrimaryActorTick.bCanEverTick = false;
     
     Root = CreateDefaultSubobject<USceneComponent>("R");
+    Root->SetMobility(EComponentMobility::Static); //rooms are MOVING... WHAT the hell is going on
     SetRootComponent(Root);
     
     PackedLevelActor = CreateDefaultSubobject<UChildActorComponent>("PLA");
+   PackedLevelActor->SetMobility(EComponentMobility::Static); //stop moving
     PackedLevelActor->SetupAttachment(GetRootComponent());
     
     RoomParticles = CreateDefaultSubobject<UNiagaraComponent>("RP");
