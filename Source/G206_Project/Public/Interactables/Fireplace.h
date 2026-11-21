@@ -14,6 +14,7 @@ class AItem;
 
 class UNiagaraComponent;
 
+
 UCLASS()
 class G206_PROJECT_API AFireplace : public AActor
 {
@@ -35,7 +36,7 @@ private:
 public:	
 	// Sets default values for this actor's properties
 	AFireplace();
-
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

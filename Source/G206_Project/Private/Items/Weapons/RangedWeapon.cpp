@@ -4,6 +4,8 @@
 #include "Items/Weapons/RangedWeapon.h"
 #include "DrawDebugHelpers.h"
 #include "Net/UnrealNetwork.h"
+#include "Kismet/GameplayStatics.h"
+
 
 void ARangedWeapon::BeginPlay()
 {
@@ -25,6 +27,8 @@ bool ARangedWeapon::UseItem()
 	if (Ammo <= 0) { return false; }
 	
 	Ammo--;
+	
+	Client_PlayUseSound();
 	
 	FVector StartingPos;
 	FVector EndingPos;
@@ -100,4 +104,12 @@ void ARangedWeapon::PerformLineTrace(FVector& StartingPos, FVector& EndingPos)
 
 	DealDamageTo(Hit.GetActor());
 	
+}
+
+void ARangedWeapon::Client_PlayUseSound_Implementation()
+{
+	if (UseSound)
+	{
+		UGameplayStatics::PlaySound2D(this, UseSound);
+	}
 }

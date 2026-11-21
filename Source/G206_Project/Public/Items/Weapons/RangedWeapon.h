@@ -6,6 +6,7 @@
 #include "Items/Weapons/Weapon.h"
 #include "RangedWeapon.generated.h"
 
+class USoundBase;
 /**
  * 
  */
@@ -29,6 +30,12 @@ private:
 	
 	UPROPERTY(VisibleDefaultsOnly, Replicated, Category = Ammo)
 	int Ammo = 15;
+	
+	//SFX
+	UPROPERTY(EditDefaultsOnly, Category = Consumable)
+	TObjectPtr<USoundBase> UseSound;
+	UFUNCTION(Client, Unreliable)
+	void Client_PlayUseSound();
 	
 protected:
 	

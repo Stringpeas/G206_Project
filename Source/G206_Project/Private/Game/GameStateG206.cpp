@@ -34,7 +34,20 @@ bool AGameStateG206::ChangeDaylight(int amount)
 	return true;
 }
 
+
 void AGameStateG206::OnRep_Daylight()
 {
 	OnDaylightChanged.Broadcast(Daylight); //server gave a client her new value! so run this
+}
+
+void AGameStateG206::Multicast_StartEscape_Implementation()
+{
+	
+	OnStartEscape();
+	
+}
+
+void AGameStateG206::Multicast_Win_Implementation()
+{
+	OnWin();
 }

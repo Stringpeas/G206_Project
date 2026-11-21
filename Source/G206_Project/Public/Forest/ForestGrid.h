@@ -10,6 +10,7 @@
 class ARoom;
 class ADoor;
 class APlayerCharacter;
+class AEndLantern;
 
 UCLASS()
 class G206_PROJECT_API AForestGrid : public AActor
@@ -65,6 +66,28 @@ private:
 	
 	int GetCellIndex(int r, int c);
 	FVector GetCellWorldLocation(int r, int c) const;
+	
+	//===END GAME SEQUENCE=========
+	UPROPERTY(EditDefaultsOnly, Category = EndSequence)
+	TSubclassOf<AEndLantern> LanternClass;
+	
+	UPROPERTY(EditDefaultsOnly, Category = EndSequence)
+	TSubclassOf<AActor> EndGameEnemyClass;
+	
+	UPROPERTY(EditDefaultsOnly, Category = EndSequence)
+	FVector PlayerSpawnOffset = FVector(200.f, 0.f, 100.f);
+	
+	UPROPERTY(EditDefaultsOnly, Category = EndSequence)
+	FVector EnemySpawnOffset = FVector(-200.f, 0.f, 100.f);
+	
+	UPROPERTY()
+	TArray<TObjectPtr<AEndLantern>> CurrentSpawnedLanterns;
+	
+	FVector EscapeRoomLocation;
+	
+	UFUNCTION()
+	void HandleLanternHeld(FVector RoomLocation);
+	void FinishEndSequence();
     
 protected:
 	// Called when the game starts or when spawned

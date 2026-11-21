@@ -25,9 +25,13 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Daylight)
 	int Daylight = 10;
 	
+	
+	
+	
 	UFUNCTION()
     void OnRep_Daylight();
-	
+
+
 protected:
 	
 	virtual void BeginPlay() override;
@@ -39,9 +43,30 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FOnDaylightChanged OnDaylightChanged;
 	
+	UFUNCTION(BlueprintCallable)
 	bool ChangeDaylight(int amount);
 	
 	UFUNCTION(BlueprintCallable)
 	int GetDaylight() { return Daylight; }
-
+	
+	//===END GAME
+	bool bEscaping = false;
+	UFUNCTION(NetMulticast, Reliable)
+	
+	
+	void Multicast_StartEscape();
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void OnStartEscape();
+	
+	
+	
+	
+	
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_Win();
+	
+	UFUNCTION(BlueprintImplementableEvent)
+	void OnWin();
+	
 };

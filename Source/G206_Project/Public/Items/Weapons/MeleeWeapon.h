@@ -7,7 +7,7 @@
 #include "MeleeWeapon.generated.h"
 
 class UBoxComponent;
-
+class USoundBase;
 /**
  * 
  */
@@ -30,6 +30,11 @@ private:
 
 	TArray<TWeakObjectPtr<AActor>> IgnoreActors; //something that dies in one hit mid swing... weak pointer destroys itself when actor goes null
 
+	
+	UPROPERTY(EditDefaultsOnly, Category = Consumable)
+	TObjectPtr<USoundBase> UseSound;
+	
+	
 	float SweepTimer = 0.0f; //trying to use tick here... scared of an anim notify missing
 	float MaxSweepTime = 2.0f;
 

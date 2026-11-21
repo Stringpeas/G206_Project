@@ -6,6 +6,9 @@
 #include "Items/Item.h"
 #include "Consumable.generated.h"
 
+
+class USoundBase;
+class UNiagaraSystem;
 /**
  * 
  */
@@ -15,6 +18,12 @@ class G206_PROJECT_API AConsumable : public AItem
 	GENERATED_BODY()
 	
 private:
+	
+	UPROPERTY(EditDefaultsOnly, Category = Consumable)
+	TObjectPtr<USoundBase> UseSound;
+	
+	UPROPERTY(EditDefaultsOnly, Category = Consumable)
+	TObjectPtr<UNiagaraSystem> UseEffect;
 	
 	UPROPERTY(EditDefaultsOnly, Category = Consumable)
 	float HealAmount = 0.f;
@@ -36,6 +45,9 @@ private:
 	
 	UPROPERTY(VisibleDefaultsOnly, Category = Consumable)
 	int UsesRemaining = 1;
+	
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayUseEffects();
 
 public:
 	

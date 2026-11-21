@@ -7,6 +7,10 @@
 #include "Engine/Engine.h"
 
 #include "Characters/PlayerCharacter.h"
+#include "Interactables/EndLantern.h"
+
+#include "GameFramework/PlayerState.h"
+
 #include "Game/GameStateG206.h"
 
 // Sets default values
@@ -21,6 +25,7 @@ AForestGrid::AForestGrid()
     bReplicates = true;
 
 }
+
 // Called when the game starts or when spawned
 void AForestGrid::BeginPlay()
 {
@@ -74,6 +79,17 @@ void AForestGrid::OpenRoom(int r, int c, int index)
     CurrentOpenedRooms[GetCellIndex(r, c)] = NewRoom;
     NewRoom->SetUpRoom(r, c);
 	PlaceDoors(NewRoom);
+	
+	AGameStateG206* GameState = GetWorld()->GetGameState<AGameStateG206>(); //check gameste
+	
+	if (r == Row - 1 && !GameState->bEscaping) //the top row gets a lantern
+	{
+		AEndLantern* EndLantern = GetWorld()->SpawnActor<AEndLantern>(LanternClass, NewRoom->GetActorLocation() + FVector(0,0,150), FRotator::ZeroRotator);
+		
+		EndLantern->OnLanternHeld.AddDynamic(this, &AForestGrid::HandleLanternHeld);
+		
+		CurrentSpawnedLanterns.Add(EndLantern);
+	}
 	
 }
 
@@ -524,4 +540,52 @@ bool AForestGrid::CellIsOccupied(int r, int c)
 ARoom* AForestGrid::GetRoomAtIndex(int r, int c)
 {
 	return CurrentOpenedRooms[GetCellIndex(r, c)];
+}
+
+void AForestGrid::HandleLanternHeld(FVector RoomLocation)
+{
+	EscapeRoomLocation = RoomLocation;
+	
+	//if one lantern is held down thats good enough
+	//destroy every lantern potentially spawned
+	for (AEndLantern* l : CurrentSpawnedLanterns)
+	{
+		l->Destroy();
+	}
+	CurrentSpawnedLanterns.Empty();
+	
+	AGameStateG206* GameState = GetWorld()->GetGameState<AGameStateG206>();
+	GameState->bEscaping = true;
+	GameState->Multicast_StartEscape();
+	
+	//multicast the start escape then wait 3 seconds and END GAME!
+	FTimerHandle Timer;
+	GetWorldTimerManager().SetTimer(Timer, this, &AForestGrid::FinishEndSequence, 3.f, false);
+	
+}
+
+void AForestGrid::FinishEndSequence()
+{
+	
+	for (APlayerState* ps : GetWorld()->GetGameState()->PlayerArray)
+	{
+		
+		if (!ps->GetPawn())
+		{
+			if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "failed to teleport"); }
+			continue;
+		}
+		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Purple, "teleported player"); }
+		ps->GetPawn()->TeleportTo(EscapeRoomLocation + PlayerSpawnOffset, FRotator::ZeroRotator);
+	}
+	
+	for (ARoom* Room : CurrentOpenedRooms)
+	{
+		if (Room) //crashing
+		{
+			if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Purple, "spawned spider"); }
+			GetWorld()->SpawnActor<AActor>(EndGameEnemyClass, Room->GetActorLocation() + EnemySpawnOffset, FRotator::ZeroRotator);
+		}
+	}
+	
 }

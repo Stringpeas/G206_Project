@@ -2,6 +2,7 @@
 
 
 #include "Items/Weapons/MeleeWeapon.h"
+#include "Kismet/GameplayStatics.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
 
@@ -73,6 +74,9 @@ void AMeleeWeapon::PerformSphereSweep(FVector& StartingPos, FVector& EndingPos, 
 
 void AMeleeWeapon::StartSweeping()
 {
+	
+	if (UseSound) { UGameplayStatics::PlaySoundAtLocation(this, UseSound, GetActorLocation()); }
+	
 	if (!HasAuthority()) { return; }
 	IgnoreActors.Empty();
 	SweepTimer = 0.0f;

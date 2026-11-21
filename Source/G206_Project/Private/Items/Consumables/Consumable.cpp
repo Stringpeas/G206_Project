@@ -11,6 +11,10 @@
 #include "Items/Weapons/RangedWeapon.h"
 #include "Game/GameStateG206.h"
 
+//sfx vfx
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+
 void AConsumable::BeginPlay()
 {
 	Super::BeginPlay();
@@ -64,7 +68,9 @@ bool AConsumable::UseItem()
 	}
 	
 	if (!bConsumedCharge) { return false; } //if we didnt consume... return false... nothing happened!
-
+	
+	Multicast_PlayUseEffects();
+	
 	UsesRemaining--;
 	
 	if (UsesRemaining <= 0)
@@ -73,6 +79,20 @@ bool AConsumable::UseItem()
 	}
 	
 	return true;
+	
+}
+
+void AConsumable::Multicast_PlayUseEffects_Implementation()
+{
+	if (UseSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, UseSound, GetActorLocation());
+	}
+	
+	if (UseEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), UseEffect, GetActorLocation());
+	}
 	
 }
 

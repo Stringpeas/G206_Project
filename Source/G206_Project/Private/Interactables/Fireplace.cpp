@@ -13,6 +13,8 @@
 
 #include "Characters/PlayerCharacter.h"
 
+#include "Game/GameStateG206.h"
+
 // Sets default values
 AFireplace::AFireplace()
 {
@@ -54,7 +56,16 @@ void AFireplace::HandleHoldCompleted(AActor* Interactor)
 	
 	if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Orange, "HOLD COMPLETE ON FIRE");} 
 	
+	//if players are currently escaping and they interact with the fire... they've won!
+	AGameStateG206* GameState = GetWorld()->GetGameState<AGameStateG206>();
+	if (GameState->bEscaping)
+	{
+		GameState->Multicast_Win();
+		return;
+	}
+	
 	Player->Client_ShowRetryUI();
+	
 }
 
 // Called every frame
