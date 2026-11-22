@@ -63,6 +63,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = Health)
 	ELifeState GetLifeState() const { return LifeState; }
 	
+	UFUNCTION(BlueprintCallable, Category = Health)
+	float GetHealth() const { return Health; }
+	
 	void Revive();
 	
 protected:

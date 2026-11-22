@@ -78,7 +78,7 @@ private:
 	FVector PlayerSpawnOffset = FVector(200.f, 0.f, 100.f);
 	
 	UPROPERTY(EditDefaultsOnly, Category = EndSequence)
-	FVector EnemySpawnOffset = FVector(-200.f, 0.f, 100.f);
+	FVector EnemySpawnOffset = FVector(-200.f, 0.f, 300.f);
 	
 	UPROPERTY()
 	TArray<TObjectPtr<AEndLantern>> CurrentSpawnedLanterns;
