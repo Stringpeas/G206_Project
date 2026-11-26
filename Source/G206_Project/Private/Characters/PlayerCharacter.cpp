@@ -551,11 +551,15 @@ void APlayerCharacter::Server_HoldInteract_Implementation(AActor* Target)
 {
 	//me holding interact on something else
 	if (!IsValid(Target) || Target == this) { return; }
+	
 	if (GetLifeState() == ELifeState::Dead || GetLifeState() == ELifeState::Downed)
 	{
 		if (GEngine){ GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, "client is dead OR downed and tried usingan item");} 
 		return;
 	}
+	
+	if (ActionState == EActionState::Busy) { return; }
+	
 	if (FVector::Dist(Target->GetActorLocation(), GetActorLocation()) > InteractRange) { return; }
 	
 	if (UInteractableComponent* PotentialInteractableActor = Target->FindComponentByClass<UInteractableComponent>())

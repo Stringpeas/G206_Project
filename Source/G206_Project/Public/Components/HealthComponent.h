@@ -32,7 +32,7 @@ private:
 	//===DEATH TIMJER STUFF===
 	//player only, enemies will just instantly die and skip the downed life state
 	UPROPERTY(EditAnywhere, Category = Health)
-	float DeathTimerCount = 15.f;
+	float DeathTimerCount = 25.f;
 	FTimerHandle DeathTimer;
 	bool DeathTimerWentOff = false;
 	void StartDeathTimer();
